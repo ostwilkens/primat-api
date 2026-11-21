@@ -403,7 +403,7 @@
               "offers_only",
               null
             ],
-            "description": "full = complete assortment with prices; offers_only = campaign prices only (no assortment feed exists)."
+            "description": "full = complete assortment with prices; offers_only = campaign prices, no assortment (for Lidl, its national online selection of a few hundred products, mostly campaigns)."
           },
           "confirmed_at": {
             "type": "string",
@@ -486,7 +486,7 @@
       },
       "HistoryPoint": {
         "type": "object",
-        "description": "One price CHANGE day. Absence of a date means confirmed unchanged; price null means delisted from the store.",
+        "description": "One price CHANGE day. Absence of a date means confirmed unchanged; price and member_price null means delisted from the store; member_price alone means only the members' price is published.",
         "properties": {
           "date": {
             "type": "string",

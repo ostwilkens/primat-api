@@ -19,7 +19,9 @@ Villkor: [primat.nu/villkor](https://primat.nu/villkor)
   [primat.nu/press](https://primat.nu/press) den 7 november 2026. Aktuella
   siffror finns där.
 - Varje butik har en täckningsnivå: `full` är hela sortimentet med priser,
-  `offers_only` är bara kampanjpriser, där inget sortimentsflöde finns.
+  `offers_only` är kampanjpriser, där butiken inte listar hela sitt sortiment
+  (för Lidl kedjans rikstäckande urval på nätet, några hundra varor, mest
+  kampanjer).
 - Varorna har GTIN/EAN, nyckeln för samma vara i olika butiker (null där
   kedjan inte publicerar någon).
 - Prishistorik sedan december 2025. Historiken via API:t ingår i nivåerna
@@ -42,8 +44,10 @@ Varje vara i en butik bär prisfakta under `prices`:
 Tidsstämplarna följer en ändringslogg: `changed_at` är när priset senast
 ändrades, `confirmed_at` är när butiken senast kontrollerades. Ingen ändring
 sedan `changed_at` betyder bekräftat oförändrat, inte omätt. I historiken
-står de dagar priset ändrades: ett datum som saknas betyder oförändrat, och
-`price` null betyder att varan inte längre finns i butiken.
+står de dagar priset ändrades: ett datum som saknas betyder oförändrat,
+`price` och `member_price` null betyder att varan inte längre finns i butiken,
+och ett `member_price` utan `price` betyder att kedjan bara publicerar
+medlemspriset.
 
 ## Nyckel
 
@@ -218,7 +222,9 @@ dependency-free Python client and two examples.
 
 - [primat.nu/press](https://primat.nu/press) lists 2 837 stores with current
   prices (7 November 2026). Each store has a coverage tier: `full` (complete
-  assortment with prices) or `offers_only` (campaign prices only).
+  assortment with prices) or `offers_only` (campaign prices, no assortment;
+  for Lidl, its national online selection of a few hundred products, mostly
+  campaigns).
 - Price facts under `prices`: `regular` (what everyone pays, public campaigns
   included), `member`, `multiprice` and `member_multiprice` (per-unit price
   when buying `quantity`), `comparison` (unit price on the regular price),
