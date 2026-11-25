@@ -79,9 +79,11 @@ class AuthenticationError(PrimatError):
 
 
 class PaymentRequiredError(PrimatError):
-    """402 trial_required, tryout_expired or tryout_used: the account needs
-    a plan. details["trial_url"], when present, is where the account owner
-    starts the trial."""
+    """402 trial_required, tryout_expired or tryout_used. A tryout key lasts
+    24 hours of key time: when the account has time left, the owner logs in
+    at https://primat.nu/konto and creates a new test key (the message says
+    so). Otherwise the account needs a plan; details["trial_url"], when
+    present, is where the account owner starts the trial."""
 
 
 class PermissionDeniedError(PrimatError):

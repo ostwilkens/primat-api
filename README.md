@@ -51,8 +51,11 @@ medlemspriset.
 
 ## Nyckel
 
-Nya konton får en testnyckel som gäller en timme. Den skapas med ett anrop,
-utan mejlverifiering, och visas en gång i svaret:
+Nya konton får en testnyckel som gäller i 24 timmar. Timmarna är nyckeltid:
+den som återkallar nyckeln på [primat.nu/konto](https://primat.nu/konto)
+stoppar klockan och kan skapa en ny för tiden som är kvar. Den första
+nyckeln skapas med ett anrop, utan mejlverifiering, och visas en gång i
+svaret:
 
 ```sh
 curl -X POST https://primat.nu/api/v3/signup \
@@ -242,8 +245,10 @@ curl -X POST https://primat.nu/api/v3/signup \
   -d '{"email": "you@example.com"}'
 ```
 
-The tryout key works for one hour. Ongoing access starts with a 30-day free
-App trial (card required): log in at [primat.nu/data](https://primat.nu/data)
+The tryout key works for 24 hours. The hours are key time: revoking the key
+at [primat.nu/konto](https://primat.nu/konto) stops the clock, and a new key
+gets the time that is left. Ongoing access starts with a 30-day free App
+trial (card required): log in at [primat.nu/data](https://primat.nu/data)
 with the same address, and the key keeps working once the trial starts. Send
 the key as `Authorization: Bearer <key>` or `X-API-Key: <key>`. Plans and
 prices: [primat.nu/data](https://primat.nu/data).
