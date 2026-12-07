@@ -24,8 +24,8 @@ Villkor: [primat.nu/villkor](https://primat.nu/villkor)
   kampanjer).
 - Varorna har GTIN/EAN, nyckeln för samma vara i olika butiker (null där
   kedjan inte publicerar någon).
-- Prishistorik sedan december 2025. Historiken via API:t ingår i nivåerna
-  Pro och Byrå, se [primat.nu/data](https://primat.nu/data).
+- Prishistorik sedan december 2025. Historiken via API:t ingår i nivån
+  Byrå, se [primat.nu/data](https://primat.nu/data).
 
 ### En prisrad
 
@@ -51,10 +51,7 @@ medlemspriset.
 
 ## Nyckel
 
-Nya konton får en testnyckel som gäller i 24 timmar. Timmarna är nyckeltid:
-den som återkallar nyckeln på [primat.nu/konto](https://primat.nu/konto)
-stoppar klockan och kan skapa en ny för tiden som är kvar. Den första
-nyckeln skapas med ett anrop, utan mejlverifiering, och visas en gång i
+Nyckeln skapas med ett anrop, utan mejlverifiering, och visas en gång i
 svaret:
 
 ```sh
@@ -63,10 +60,13 @@ curl -X POST https://primat.nu/api/v3/signup \
   -d '{"email": "du@exempel.se"}'
 ```
 
-Fortsatt åtkomst börjar med 30 dagars gratis provperiod på nivån App (kort
-krävs): logga in på [primat.nu/data](https://primat.nu/data) med samma
-adress och starta den. Samma nyckel fortsätter då att fungera. Nivåer och
-priser står på [primat.nu/data](https://primat.nu/data).
+Nyckeln är provisorisk i 7 dagar, med en snäv kvot. Ett klick i
+bekräftelsemejlet (`POST /api/v3/confirm/request`) gör den till en nyckel på
+gratisnivån: 2 000 rader per dygn, för utveckling, test och enklare appar,
+med synlig attribution där datat visas ("Prisdata från primat.nu" med länk
+till primat.nu). Basic är nivån för appar i drift mot användare, och den kan
+du prova gratis i 30 dagar (kort krävs). Nivåer och priser står på
+[primat.nu/data](https://primat.nu/data).
 
 Nyckeln skickas som `Authorization: Bearer <nyckel>` eller
 `X-API-Key: <nyckel>`. Hemliga nycklar (`primat_live_…`) används på servern.
@@ -176,13 +176,13 @@ Specifikationen i [openapi.json](openapi.json) är en kopia av
 https://primat.nu/api/v3/openapi.json och uppdateras med
 `python3 scripts/update_openapi.py`.
 
-## Synk: din egen databas
+## Din egen databas
 
-Med Synk har du alla aktuella priser i en egen databas, i SQLite, DuckDB
+Med Pro har du alla aktuella priser i en egen databas, i SQLite, DuckDB
 eller Postgres, eller som Parquet-filer direkt från flödet. Du hämtar en
 ögonblicksbild en gång och sedan bara ändringarna, som kommer efter varje
-prisvåg (de flesta mellan midnatt och nio på morgonen). Synk är en egen nivå
-och ingår också i Pro och Byrå.
+prisvåg (de flesta mellan midnatt och nio på morgonen). Databasen ingår i
+Pro och Byrå.
 
 ```sh
 export PRIMAT_API_KEY='<din nyckel>'
@@ -198,7 +198,7 @@ körningen. Med `--watch` går klienten hela tiden. Hur flödet fungerar:
 
 Koden i det här repot är MIT-licensierad, se [LICENSE](LICENSE).
 
-Datat är inte öppen data. Det som API:t och Synk levererar regleras av
+Datat är inte öppen data. Det som API:t och databasen levererar regleras av
 villkoren på [primat.nu/villkor](https://primat.nu/villkor). Där står bland
 annat:
 
@@ -206,7 +206,7 @@ annat:
 - Program hämtar data via API:t, inte genom att läsa sidorna på primat.nu.
 - Datat får inte återförsäljas, vidaredistribueras eller tillgängliggöras som
   dataset, spegel eller eget prisdata-API, oavsett nivå.
-- En Synk-databas är för ditt eget bruk.
+- Den egna databasen är för ditt eget bruk.
 
 Primat är under utveckling. Strukturen, datat och prismodellen kan ändras,
 och då meddelas användarna via e-post.
@@ -245,12 +245,12 @@ curl -X POST https://primat.nu/api/v3/signup \
   -d '{"email": "you@example.com"}'
 ```
 
-The tryout key works for 24 hours. The hours are key time: revoking the key
-at [primat.nu/konto](https://primat.nu/konto) stops the clock, and a new key
-gets the time that is left. Ongoing access starts with a 30-day free App
-trial (card required): log in at [primat.nu/data](https://primat.nu/data)
-with the same address, and the key keeps working once the trial starts. Send
-the key as `Authorization: Bearer <key>` or `X-API-Key: <key>`. Plans and
+The key is provisional (7-day TTL, tight quota). One click on the
+confirmation mail (`POST /api/v3/confirm/request`) upgrades it to the free
+tier: 2,000 rows/day for development, testing and simpler apps, with visible
+attribution where the data is shown ("Prisdata från primat.nu", linked to
+primat.nu). Basic is the plan for apps in production, with a 30-day free
+trial (card required). Send the key as `Authorization: Bearer <key>` or `X-API-Key: <key>`. Plans and
 prices: [primat.nu/data](https://primat.nu/data).
 
 **Quickstart.**
@@ -287,11 +287,11 @@ for row in api.products("mellanmjölk", stores=stores, limit=20)["data"]:
     print(row["chain"], row["store_id"], row["name"], row["prices"]["regular"])
 ```
 
-**Synk.** Synk keeps all current prices in a database of your own, in
-SQLite, DuckDB or Postgres, or as Parquet files straight from the feed. You
-fetch a snapshot once and then only the changes, which arrive after each
-price wave (most between midnight and 09:00 Swedish time). Synk is a plan of
-its own and is also included in Pro and Byrå.
+**Your own database.** Pro keeps all current prices in a database of your
+own, in SQLite, DuckDB or Postgres, or as Parquet files straight from the
+feed. You fetch a snapshot once and then only the changes, which arrive after
+each price wave (most between midnight and 09:00 Swedish time). The database
+is included in Pro and Byrå.
 
 ```sh
 uv run https://primat.nu/api/synk/primat-sync.py sqlite:///primat.sqlite

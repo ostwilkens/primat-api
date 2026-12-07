@@ -3,7 +3,7 @@
   "info": {
     "title": "Primat API",
     "version": "3.0",
-    "description": "Daily per-store Swedish grocery prices: ICA, Coop, Willys, Hemköp, Lidl, City Gross. v3 is the agent-first surface: v2's price-fact semantics (regular, member, per-unit multibuy, campaign; changed_at/confirmed_at change-log semantics; gtin) plus a place->store resolver, keyset cursor pages over full store catalogs, bounded batch lookup, generation-pinned deep price history, an instant no-email signup and browser-safe publishable keys.\n\nChange-log semantics: changed_at is when a price last CHANGED; confirmed_at is when the store was last checked. No change since changed_at means CONFIRMED UNCHANGED, not unmeasured.\n\nSignup: POST /api/v3/signup returns a tryout key instantly: 24 hours of key time per account, 60 req/min, 2,000 rows/day plus a shared pool for all tryout keys. Ongoing access starts with a 30-day free App trial (card required; 249 SEK/month ex VAT after the trial, cancel anytime) at https://primat.nu/data; the tryout key keeps working once the trial starts.\n\nCredit: every data response carries it in its `attribution` field (”Prisdata från primat.nu”, https://primat.nu). Redistribution of the data as a dataset (mirrors, dumps, price-data APIs) is not permitted on any plan — build products, don't resell the data. A Synk database is for your own use, and yours to keep if you cancel. Full villkor: https://primat.nu/villkor.\n\nPrimat är under utveckling. Strukturen, datat och prismodellen kan komma att ändras. Om ändringar sker så ser vi till att meddela användare via epost.",
+    "description": "Daily per-store Swedish grocery prices: ICA, Coop, Willys, Hemköp, Lidl, City Gross. v3 is the agent-first surface: v2's price-fact semantics (regular, member, per-unit multibuy, campaign; changed_at/confirmed_at change-log semantics; gtin) plus a place->store resolver, keyset cursor pages over full store catalogs, bounded batch lookup, generation-pinned deep price history, an instant no-email signup and browser-safe publishable keys.\n\nChange-log semantics: changed_at is when a price last CHANGED; confirmed_at is when the store was last checked. No change since changed_at means CONFIRMED UNCHANGED, not unmeasured.\n\nSignup ladder: POST /api/v3/signup (instant provisional secret key, 7-day TTL, tight shared quota) -> POST /api/v3/confirm/request + one click in the mail -> free tier -> paid plans at https://primat.nu/data.\n\nAttribution (gratisnivån): visa ”Prisdata från primat.nu” med länk till https://primat.nu där datat visas. Every data response carries the credit in its `attribution` field. Redistribution of the data as a dataset (mirrors, dumps, price-data APIs) is not permitted on any plan — build products, don't resell the data. A synced database is for your own use, and yours to keep if you cancel. Full villkor: https://primat.nu/villkor.\n\nPrimat är under utveckling. Strukturen, datat och prismodellen kan komma att ändras. Om ändringar sker så ser vi till att meddela användare via epost.",
     "contact": {
       "email": "kontakt@primat.nu"
     }
@@ -26,7 +26,7 @@
     },
     {
       "name": "history",
-      "description": "Paid tiers"
+      "description": "The Byrå plan"
     },
     {
       "name": "account"
@@ -260,7 +260,7 @@
               "image": {
                 "type": "string",
                 "nullable": true,
-                "description": "The chain's ORIGINAL product-image URL, on the chain's own image server. App tier and up; the key is absent on free-class keys. Best effort: the URL is a pointer to the source, so format, size and availability are the chain's, and it may change or stop serving without notice. No image rights are conveyed — Primat licenses its price and product data, not the chains' photos. For licensed, stable product images pair gtin with an image source of your own (e.g. GS1 Validoo)."
+                "description": "The chain's ORIGINAL product-image URL, on the chain's own image server. Basic tier and up; the key is absent on free-class keys. Best effort: the URL is a pointer to the source, so format, size and availability are the chain's, and it may change or stop serving without notice. No image rights are conveyed — Primat licenses its price and product data, not the chains' photos. For licensed, stable product images pair gtin with an image source of your own (e.g. GS1 Validoo)."
               }
             }
           },
@@ -350,7 +350,7 @@
           "image_url": {
             "type": "string",
             "nullable": true,
-            "description": "The chain's original product-image URL (App tier and up; key absent on free-class keys). Same semantics as Product urls.image: a best-effort pointer to the chain's own image server, no image rights conveyed."
+            "description": "The chain's original product-image URL (Basic tier and up; key absent on free-class keys). Same semantics as Product urls.image: a best-effort pointer to the chain's own image server, no image rights conveyed."
           }
         }
       },
@@ -584,25 +584,15 @@
         "tags": [
           "account"
         ],
-        "summary": "Instant tryout key, no email round-trip: valid 24 hours; ongoing access starts with a 30-day App trial.",
-        "description": "Body: {\"email\": \"you@example.com\"}. Returns 201 with the key (shown once). The key is a 24-hour tryout: 60 req/min, 2,000 rows/day plus a shared global pool. Ongoing access: the account owner logs in at https://primat.nu/data with this address and starts the 30-day free App trial (card required; 249 SEK/month ex VAT after the trial, cancel anytime); the key then runs on App quotas (250 req/min, 100,000 rows/day). One tryout key per address from this endpoint: a repeat signup answers 402 tryout_used. The 24 hours are key time: the owner can revoke the key at https://primat.nu/konto, which stops the clock, and create a new one for the time that is left. 409 if the address already has an established account.",
+        "summary": "Instant self-serve signup: a provisional secret key, no email round-trip.",
+        "description": "Body: {\"email\": \"you@example.com\"}. Returns 201 with the key (shown once). The key is provisional: 7-day TTL, 60 req/min, 2,000 rows/day plus a shared global pool for all unconfirmed keys. Upgrade via /api/v3/confirm/request. 409 if the address already has an established account.",
         "security": [],
         "responses": {
           "201": {
-            "description": "api_key, key{}, quota{}, trial{}"
+            "description": "api_key, key{}, quota{}, confirm{}"
           },
           "409": {
             "description": "email_in_use",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "402": {
-            "description": "tryout_used",
             "content": {
               "application/json": {
                 "schema": {
@@ -619,8 +609,8 @@
         "tags": [
           "account"
         ],
-        "summary": "Email the account owner the link to start the 30-day App trial.",
-        "description": "Authenticate with the tryout key while it is valid. Rate-limited (3/day per key). The mail links https://primat.nu/data, where the owner logs in with the signup address and starts the trial; the key then runs on App quotas."
+        "summary": "Email the one-click link that upgrades a provisional key to the free tier.",
+        "description": "Authenticate with the provisional key. Rate-limited (3/day per key). The mailed link is valid 24h; clicking it clears the TTL and moves the key to free-tier quotas (60/min, 2,000 rows/day)."
       }
     },
     "/api/v3/me": {
@@ -982,7 +972,7 @@
         "tags": [
           "products"
         ],
-        "summary": "Up to 100 product lookups in one call (every plan; response bounded by your plan's per-call row cap).",
+        "summary": "Up to 100 product lookups in one call (free tier and up; response bounded by your plan's per-call row cap).",
         "description": "Body: {\"lookups\": [{\"gtin\": \"7310865093530\"} | {\"chain\": \"willys\", \"store_id\": \"2103\", \"product_id\": \"100302995_ST\"} | {\"chain\": \"willys\", \"product_id\": \"100302995_ST\"}], \"stores\": \"willys:2103,...\" (optional scope)}. GTIN lookups return every matching chain; without a store scope each chain answers with its cheapest carrying store.",
         "responses": {
           "200": {
@@ -1007,7 +997,7 @@
           "history"
         ],
         "summary": "Daily price-change history for one product at one store.",
-        "description": "Paid tiers — Pro: generation-pinned 3 months. Byrå: full history (since Dec 2025). Deep reads are pinned to a committed history generation and time-budgeted (504 history_timeout on overruns).",
+        "description": "The Byrå plan: full history since December 2025, generation-pinned. Deep reads are pinned to a committed history generation and time-budgeted (504 history_timeout on overruns).",
         "parameters": [
           {
             "name": "chain",
@@ -1097,8 +1087,8 @@
         "tags": [
           "synk"
         ],
-        "summary": "Synk manifest: the deltas a client at ?since=SEQ applies next.",
-        "description": "Synk, Pro and Byrå; secret keys; counts no rows/day. since=SEQ lists the deltas after SEQ (snapshot_required when SEQ is older than the 7-day retention); wait=S long-polls up to 60 s for a new sequence number. Carries the table schema and keys.",
+        "summary": "Sync feed manifest: the deltas a client at ?since=SEQ applies next.",
+        "description": "Pro and Byrå; secret keys; counts no rows/day. since=SEQ lists the deltas after SEQ (snapshot_required when SEQ is older than the 7-day retention); wait=S long-polls up to 60 s for a new sequence number. Carries the table schema and keys.",
         "responses": {
           "200": {
             "description": "OK"
