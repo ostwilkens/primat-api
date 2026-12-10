@@ -3,7 +3,7 @@
   "info": {
     "title": "Primat API",
     "version": "3.0",
-    "description": "Daily per-store Swedish grocery prices: ICA, Coop, Willys, Hemköp, Lidl, City Gross. v3 is the agent-first surface: v2's price-fact semantics (regular, member, per-unit multibuy, campaign; changed_at/confirmed_at change-log semantics; gtin) plus a place->store resolver, keyset cursor pages over full store catalogs, bounded batch lookup, generation-pinned deep price history, an instant no-email signup and browser-safe publishable keys.\n\nChange-log semantics: changed_at is when a price last CHANGED; confirmed_at is when the store was last checked. No change since changed_at means CONFIRMED UNCHANGED, not unmeasured.\n\nSignup ladder: POST /api/v3/signup (instant provisional secret key, 7-day TTL, tight shared quota) -> POST /api/v3/confirm/request + one click in the mail -> free tier -> paid plans at https://primat.nu/data.\n\nAttribution (gratisnivån): visa ”Prisdata från primat.nu” med länk till https://primat.nu där datat visas. Every data response carries the credit in its `attribution` field. Redistribution of the data as a dataset (mirrors, dumps, price-data APIs) is not permitted on any plan — build products, don't resell the data. A synced database is for your own use, and yours to keep if you cancel. Full villkor: https://primat.nu/villkor.\n\nPrimat är under utveckling. Strukturen, datat och prismodellen kan komma att ändras. Om ändringar sker så ser vi till att meddela användare via epost.",
+    "description": "Daily per-store Swedish grocery prices: ICA, Coop, Willys, Hemköp, Lidl, City Gross. v3 is the agent-first surface: v2's price-fact semantics (regular, member, per-unit multibuy, campaign; changed_at/confirmed_at change-log semantics; gtin) plus a place->store resolver, keyset cursor pages over full store catalogs, bounded batch lookup, generation-pinned deep price history, an instant no-email signup and publishable keys for client-side apps.\n\nChange-log semantics: changed_at is when a price last CHANGED; confirmed_at is when the store was last checked. No change since changed_at means CONFIRMED UNCHANGED, not unmeasured.\n\nSignup ladder: POST /api/v3/signup (instant provisional secret key, 7-day TTL, tight shared quota) -> POST /api/v3/confirm/request + one click in the mail -> free tier -> paid plans at https://primat.nu/data.\n\nAttribution (gratisnivån): visa ”Prisdata från primat.nu” med länk till https://primat.nu där datat visas. Every data response carries the credit in its `attribution` field. Redistribution of the data as a dataset (mirrors, dumps, price-data APIs) is not permitted on any plan — build products, don't resell the data. A synced database is for your own use, and yours to keep if you cancel. Full villkor: https://primat.nu/villkor.\n\nPrimat är under utveckling. Strukturen, datat och prismodellen kan komma att ändras. Om ändringar sker så ser vi till att meddela användare via epost.",
     "contact": {
       "email": "kontakt@primat.nu"
     }
@@ -37,7 +37,7 @@
       "apiKey": {
         "type": "http",
         "scheme": "bearer",
-        "description": "API key as bearer token (or X-API-Key header). Secret keys (primat_live_) are server-side; publishable keys (primat_pk_) are browser-safe, origin-locked and read-only. Keys: https://primat.nu/data or POST /api/v3/signup."
+        "description": "API key as bearer token (or X-API-Key header). Secret keys (primat_live_) are server-side; publishable keys (primat_pk_) are made for client-side apps: read-only, and answered only when the call names an allowlisted origin. Keys: https://primat.nu/data or POST /api/v3/signup."
       }
     },
     "parameters": {
@@ -260,7 +260,7 @@
               "image": {
                 "type": "string",
                 "nullable": true,
-                "description": "The chain's ORIGINAL product-image URL, on the chain's own image server. Basic tier and up; the key is absent on free-class keys. Best effort: the URL is a pointer to the source, so format, size and availability are the chain's, and it may change or stop serving without notice. No image rights are conveyed — Primat licenses its price and product data, not the chains' photos. For licensed, stable product images pair gtin with an image source of your own (e.g. GS1 Validoo)."
+                "description": "The chain's ORIGINAL product-image URL, on the chain's own image server. Basic tier and up; the key is absent on free-class and publishable keys. Best effort: the URL is a pointer to the source, so format, size and availability are the chain's, and it may change or stop serving without notice. No image rights are conveyed — Primat licenses its price and product data, not the chains' photos. For licensed, stable product images pair gtin with an image source of your own (e.g. GS1 Validoo)."
               }
             }
           },
@@ -350,7 +350,7 @@
           "image_url": {
             "type": "string",
             "nullable": true,
-            "description": "The chain's original product-image URL (Basic tier and up; key absent on free-class keys). Same semantics as Product urls.image: a best-effort pointer to the chain's own image server, no image rights conveyed."
+            "description": "The chain's original product-image URL (Basic tier and up; key absent on free-class and publishable keys). Same semantics as Product urls.image: a best-effort pointer to the chain's own image server, no image rights conveyed."
           }
         }
       },
@@ -618,7 +618,8 @@
         "tags": [
           "account"
         ],
-        "summary": "Account, plan limits (from the entitlement matrix) and usage today for the presented key."
+        "summary": "Account, plan limits (from the entitlement matrix) and usage today for the presented key.",
+        "description": "A publishable key (primat_pk_) gets the plan and the usage; user.id and user.email are null, since the key sits in a public page."
       }
     },
     "/api/v3/stores": {

@@ -70,8 +70,9 @@ du prova gratis i 30 dagar (kort krävs). Nivåer och priser står på
 
 Nyckeln skickas som `Authorization: Bearer <nyckel>` eller
 `X-API-Key: <nyckel>`. Hemliga nycklar (`primat_live_…`) används på servern.
-Publika nycklar (`primat_pk_…`) kan byggas in i webbappar: de är låsta till
-dina domäner och kan bara läsa. Nycklarna hanteras på
+Publika nycklar (`primat_pk_…`) är gjorda för webbappar: de kan bara läsa,
+svarar bara när anropet anger en av dina domäner som origin och använder
+kontots rader per dag. Nycklarna hanteras på
 [primat.nu/konto](https://primat.nu/konto).
 
 ## Snabbstart med curl
