@@ -60,12 +60,13 @@ curl -X POST https://primat.nu/api/v3/signup \
   -d '{"email": "du@exempel.se"}'
 ```
 
-Nyckeln är provisorisk i 7 dagar, med en snäv kvot. Ett klick i
-bekräftelsemejlet (`POST /api/v3/confirm/request`) gör den till en nyckel på
-gratisnivån: 2 000 rader per dygn, för utveckling, test och enklare appar,
-med synlig attribution där datat visas ("Prisdata från primat.nu" med länk
-till primat.nu). Basic är nivån för appar i drift mot användare, och den kan
-du prova gratis i 30 dagar (kort krävs). Nivåer och priser står på
+Nyckeln är provisorisk i 7 dagar, med en snäv kvot.
+`POST /api/v3/confirm/request` skickar ett bekräftelsemejl. Länken i det öppnar
+en sida där ägaren trycker Bekräfta, och då blir nyckeln en nyckel på
+gratisnivån: 2 000 rader per dygn, för utveckling, test och enklare appar, med
+synlig attribution där datat visas ("Prisdata från primat.nu" med länk till
+primat.nu). Basic är nivån för appar i drift mot användare, och den kan du
+prova gratis i 30 dagar (kort krävs). Nivåer och priser står på
 [primat.nu/data](https://primat.nu/data).
 
 Har kontot en betald nivå gäller den för de nycklar som kontots ägare har
@@ -252,13 +253,14 @@ curl -X POST https://primat.nu/api/v3/signup \
   -d '{"email": "you@example.com"}'
 ```
 
-The key is provisional (7-day TTL, tight quota). One click on the
-confirmation mail (`POST /api/v3/confirm/request`) upgrades it to the free
-tier: 2,000 rows/day for development, testing and simpler apps, with visible
-attribution where the data is shown ("Prisdata från primat.nu", linked to
-primat.nu). Basic is the plan for apps in production, with a 30-day free
-trial (card required). Send the key as `Authorization: Bearer <key>` or `X-API-Key: <key>`. Plans and
-prices: [primat.nu/data](https://primat.nu/data).
+The key is provisional (7-day TTL, tight quota). The confirmation mail
+(`POST /api/v3/confirm/request`) links to a page where the owner presses
+Bekräfta, which upgrades the key to the free tier: 2,000 rows/day for
+development, testing and simpler apps, with visible attribution where the data
+is shown ("Prisdata från primat.nu", linked to primat.nu). Basic is the plan
+for apps in production, with a 30-day free trial (card required). Send the key
+as `Authorization: Bearer <key>` or `X-API-Key: <key>`. Plans and prices:
+[primat.nu/data](https://primat.nu/data).
 
 A paid plan covers the keys its account's owner has created logged in or
 confirmed. A key from `signup` runs on the plan once the owner has logged in
