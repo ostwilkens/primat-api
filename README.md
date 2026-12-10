@@ -68,11 +68,17 @@ till primat.nu). Basic är nivån för appar i drift mot användare, och den kan
 du prova gratis i 30 dagar (kort krävs). Nivåer och priser står på
 [primat.nu/data](https://primat.nu/data).
 
+Har kontot en betald nivå gäller den för de nycklar som kontots ägare har
+skapat inloggad eller bekräftat. En nyckel från `signup` följer med nivån
+när ägaren har loggat in på [primat.nu/konto](https://primat.nu/konto) och
+tryckt Aktivera på den.
+
 Nyckeln skickas som `Authorization: Bearer <nyckel>` eller
 `X-API-Key: <nyckel>`. Hemliga nycklar (`primat_live_…`) används på servern.
 Publika nycklar (`primat_pk_…`) är gjorda för webbappar: de kan bara läsa,
 svarar bara när anropet anger en av dina domäner som origin och använder
-kontots rader per dag. Nycklarna hanteras på
+kontots rader per dag, högst 1 000 000 rader per dag genom kontots publika
+nycklar tillsammans. Nycklarna hanteras på
 [primat.nu/konto](https://primat.nu/konto).
 
 ## Snabbstart med curl
@@ -253,6 +259,13 @@ attribution where the data is shown ("Prisdata från primat.nu", linked to
 primat.nu). Basic is the plan for apps in production, with a 30-day free
 trial (card required). Send the key as `Authorization: Bearer <key>` or `X-API-Key: <key>`. Plans and
 prices: [primat.nu/data](https://primat.nu/data).
+
+A paid plan covers the keys its account's owner has created logged in or
+confirmed. A key from `signup` runs on the plan once the owner has logged in
+at [primat.nu/konto](https://primat.nu/konto) and pressed Aktivera on it.
+Publishable keys (`primat_pk_…`, for web apps) use the account's rows per
+day, at most 1,000,000 rows a day through the account's publishable keys
+together.
 
 **Quickstart.**
 

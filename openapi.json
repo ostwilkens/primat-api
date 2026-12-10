@@ -3,7 +3,7 @@
   "info": {
     "title": "Primat API",
     "version": "3.0",
-    "description": "Daily per-store Swedish grocery prices: ICA, Coop, Willys, Hemköp, Lidl, City Gross. v3 is the agent-first surface: v2's price-fact semantics (regular, member, per-unit multibuy, campaign; changed_at/confirmed_at change-log semantics; gtin) plus a place->store resolver, keyset cursor pages over full store catalogs, bounded batch lookup, generation-pinned deep price history, an instant no-email signup and publishable keys for client-side apps.\n\nChange-log semantics: changed_at is when a price last CHANGED; confirmed_at is when the store was last checked. No change since changed_at means CONFIRMED UNCHANGED, not unmeasured.\n\nSignup ladder: POST /api/v3/signup (instant provisional secret key, 7-day TTL, tight shared quota) -> POST /api/v3/confirm/request + one click in the mail -> free tier -> paid plans at https://primat.nu/data.\n\nAttribution (gratisnivån): visa ”Prisdata från primat.nu” med länk till https://primat.nu där datat visas. Every data response carries the credit in its `attribution` field. Redistribution of the data as a dataset (mirrors, dumps, price-data APIs) is not permitted on any plan — build products, don't resell the data. A synced database is for your own use, and yours to keep if you cancel. Full villkor: https://primat.nu/villkor.\n\nPrimat är under utveckling. Strukturen, datat och prismodellen kan komma att ändras. Om ändringar sker så ser vi till att meddela användare via epost.",
+    "description": "Daily per-store Swedish grocery prices: ICA, Coop, Willys, Hemköp, Lidl, City Gross. v3 is the agent-first surface: v2's price-fact semantics (regular, member, per-unit multibuy, campaign; changed_at/confirmed_at change-log semantics; gtin) plus a place->store resolver, keyset cursor pages over full store catalogs, bounded batch lookup, generation-pinned deep price history, an instant no-email signup and publishable keys for client-side apps.\n\nChange-log semantics: changed_at is when a price last CHANGED; confirmed_at is when the store was last checked. No change since changed_at means CONFIRMED UNCHANGED, not unmeasured.\n\nSignup ladder: POST /api/v3/signup (instant provisional secret key, 7-day TTL, tight shared quota) -> POST /api/v3/confirm/request + one click in the mail -> free tier -> paid plans at https://primat.nu/data. A plan covers the keys its owner has confirmed or created logged in: a provisional key on an account with a plan becomes one of them when the owner presses Aktivera on it at https://primat.nu/konto.\n\nAttribution (gratisnivån): visa ”Prisdata från primat.nu” med länk till https://primat.nu där datat visas. Every data response carries the credit in its `attribution` field. Redistribution of the data as a dataset (mirrors, dumps, price-data APIs) is not permitted on any plan — build products, don't resell the data. A synced database is for your own use, and yours to keep if you cancel. Full villkor: https://primat.nu/villkor.\n\nPrimat är under utveckling. Strukturen, datat och prismodellen kan komma att ändras. Om ändringar sker så ser vi till att meddela användare via epost.",
     "contact": {
       "email": "kontakt@primat.nu"
     }
@@ -610,7 +610,7 @@
           "account"
         ],
         "summary": "Email the one-click link that upgrades a provisional key to the free tier.",
-        "description": "Authenticate with the provisional key. Rate-limited (3/day per key). The mailed link is valid 24h; clicking it clears the TTL and moves the key to free-tier quotas (60/min, 2,000 rows/day)."
+        "description": "Authenticate with the provisional key. Rate-limited (3/day per key). The mailed link is valid 24h; clicking it clears the TTL and moves the key to free-tier quotas (60/min, 2,000 rows/day). On an account that holds a plan the mail carries no such link: it asks the owner to log in at https://primat.nu/konto and press Aktivera on the key, which then runs on the plan."
       }
     },
     "/api/v3/me": {
@@ -619,7 +619,7 @@
           "account"
         ],
         "summary": "Account, plan limits (from the entitlement matrix) and usage today for the presented key.",
-        "description": "A publishable key (primat_pk_) gets the plan and the usage; user.id and user.email are null, since the key sits in a public page."
+        "description": "A publishable key (primat_pk_) gets the plan and the usage; user.id and user.email are null, since the key sits in a public page. Its plan.rows_per_day is the most the key is served in a day: the account's daily budget, and at most 1,000,000 rows a day through the account's publishable keys on any plan. Its plan.rows_returned_today is the count that limit is held against: the account's rows today, or on a plan without a daily budget the rows the account's publishable keys served today."
       }
     },
     "/api/v3/stores": {
