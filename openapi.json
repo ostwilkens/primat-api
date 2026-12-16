@@ -88,7 +88,7 @@
       },
       "Prices": {
         "type": "object",
-        "description": "Price FACTS. regular: what everyone pays (public campaigns included). member: only set while a member price runs. multiprice/member_multiprice: PER-UNIT price when buying `quantity` (7 with quantity 5 = '5 for 35 kr'). comparison: unit price per kg/l/st computed on the REGULAR price. offer: the active campaign behind the current pricing, null when none. effective: least price a card-carrying shopper pays right now (a convenience fold; combine the facts yourself for anything serious). previous: on /deals results.",
+        "description": "Price FACTS. regular: what everyone pays (public campaigns included). member: only set while a member price runs. multiprice/member_multiprice: PER-UNIT price when buying `quantity` (7 with quantity 5 = '5 for 35 kr'). comparison: unit price per kg/l/st computed on the REGULAR price. offer: the active campaign behind the current pricing, null when none; its member_only says whether the campaign needs the chain's membership (e.g. ICA Stammis, Coop MedMera, Lidl Plus): true, false, or null when unknown. effective: least price a card-carrying shopper pays right now (a convenience fold; combine the facts yourself for anything serious). previous: on /deals results.",
         "properties": {
           "regular": {
             "type": "number",
@@ -163,6 +163,11 @@
                 "type": "string",
                 "format": "date-time",
                 "nullable": true
+              },
+              "member_only": {
+                "type": "boolean",
+                "nullable": true,
+                "description": "true when the campaign needs the chain's membership (loyalty program), false when it does not, null when unknown."
               }
             }
           },
@@ -334,7 +339,7 @@
           "offer_price": {
             "type": "number",
             "nullable": true,
-            "description": "The current campaign price, member campaigns included; null when no campaign is live at this store. offers=1 returns exactly the rows where it is set."
+            "description": "The current campaign price, member campaigns included (offer_member_only says which); null when no campaign is live at this store. offers=1 returns exactly the rows where it is set."
           },
           "offer_label": {
             "type": "string",
@@ -346,6 +351,11 @@
             "format": "date-time",
             "nullable": true,
             "description": "When the campaign ends, where known."
+          },
+          "offer_member_only": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Whether the campaign needs the chain's membership (loyalty program): true, false, or null when unknown; null when no campaign is live."
           },
           "image_url": {
             "type": "string",
@@ -870,7 +880,7 @@
               ],
               "default": 0
             },
-            "description": "1 = only the rows whose offer_price is set: the stores' current campaigns, member campaigns included. Same row shape, order and cursor as without it; only the rows returned count against rows/day."
+            "description": "1 = only the rows whose offer_price is set: the stores' current campaigns, member campaigns included (offer_member_only marks them). Same row shape, order and cursor as without it; only the rows returned count against rows/day."
           }
         ],
         "responses": {

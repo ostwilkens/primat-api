@@ -42,6 +42,7 @@ def facts(prices: dict) -> str:
     if offer:
         until = (offer.get("valid_until") or "")[:10]
         out.append(f"offer {offer.get('label') or money(offer.get('price'))}"
+                   + (" (members only)" if offer.get("member_only") else "")
                    + (f" until {until}" if until else ""))
     return ", ".join(out)
 

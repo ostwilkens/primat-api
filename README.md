@@ -37,7 +37,7 @@ Varje vara i en butik bär prisfakta under `prices`:
 | `member` | Medlemspris, satt bara medan ett medlemspris gäller. |
 | `multiprice`, `member_multiprice` | Styckpris vid köp av `quantity` stycken: `price` 7 med `quantity` 5 betyder "5 för 35 kr". |
 | `comparison` | Jämförpris per kg, l, st eller m, räknat på ordinarie pris. |
-| `offer` | Kampanjen bakom prissättningen just nu (pris, etikett, giltighetstid), null när ingen gäller. |
+| `offer` | Kampanjen bakom prissättningen just nu (pris, etikett, giltighetstid, medlemskrav), null när ingen gäller. `offer.member_only` är true när kampanjen kräver kedjans medlemskap (till exempel ICA Stammis, Coop MedMera, Lidl Plus), false när den inte gör det och null när det inte är känt. |
 | `effective` | Det lägsta pris en kund med medlemskort betalar just nu. En sammanställning för enkelhetens skull: kombinera fälten själv när det ska vara exakt. |
 | `previous` | Tidigare pris, i svaren från `/api/v3/deals`. |
 
@@ -101,6 +101,7 @@ curl -H "Authorization: Bearer $PRIMAT_API_KEY" \
 `/api/v3/prices`, i sidor som följs med `next_cursor` tills den är null. Med
 `offers=1` ger samma anrop bara raderna där `offer_price` är satt: butikernas
 aktuella kampanjer, medlemskampanjerna inräknade, utan resten av sortimentet.
+`offer_member_only` på raden säger om kampanjen kräver medlemskap.
 
 ```sh
 # Bara kampanjerna i en butik:
@@ -147,7 +148,8 @@ for row in api.iter_prices("willys:2193", limit=500):
 # Bara butikens aktuella kampanjer, med varans kategori:
 for row in api.iter_prices("willys:2193", offers=True):
     print(row["category"], row["name"], row["offer_price"],
-          row["offer_label"], row["offer_valid_until"])
+          row["offer_label"], row["offer_valid_until"],
+          "medlem" if row["offer_member_only"] else "")
 ```
 
 | Metod | Anrop |
@@ -239,8 +241,10 @@ dependency-free Python client and two examples.
 - Price facts under `prices`: `regular` (what everyone pays, public campaigns
   included), `member`, `multiprice` and `member_multiprice` (per-unit price
   when buying `quantity`), `comparison` (unit price on the regular price),
-  `offer` (the active campaign), `effective` (the least price a card-carrying
-  shopper pays right now) and `previous` (on `/api/v3/deals`).
+  `offer` (the active campaign; its `member_only` is true when it needs the
+  chain's membership, false when not, null when unknown), `effective` (the
+  least price a card-carrying shopper pays right now) and `previous` (on
+  `/api/v3/deals`).
 - `changed_at` is when the price last changed, `confirmed_at` when the store
   was last checked. No change since `changed_at` means confirmed unchanged,
   not unmeasured.
@@ -282,7 +286,8 @@ curl -H "Authorization: Bearer $PRIMAT_API_KEY" \
 Full store catalogs come from `/api/v3/prices` as cursor pages: follow
 `next_cursor` until it is null. With `offers=1` the same call returns only the
 rows where `offer_price` is set: the stores' current campaigns, member
-campaigns included, without the rest of the catalog
+campaigns included (`offer_member_only` says which), without the rest of the
+catalog
 (`/api/v3/prices?stores=willys:2193&offers=1`). Every row carries the product's
 `category`: the chain's own category path in the chain's own names, top level
 first (`Kött, chark & fågel > Kött > Fläsk`), the same value as on the product

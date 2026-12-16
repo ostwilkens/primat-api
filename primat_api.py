@@ -190,8 +190,9 @@ class Primat:
         data[PriceRow] and next_cursor (null on the last page).
 
         offers=True (offers=1) keeps only the rows whose offer_price is set:
-        the stores' current campaigns, member campaigns included, without
-        the rest of the catalog. Same row shape, order and cursor.
+        the stores' current campaigns, member campaigns included
+        (offer_member_only says which), without the rest of the catalog.
+        Same row shape, order and cursor.
 
         Every row carries the product's category: the chain's own category
         path in the chain's own names, top level first, null when the chain
