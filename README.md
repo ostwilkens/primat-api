@@ -57,8 +57,11 @@ svaret:
 ```sh
 curl -X POST https://primat.nu/api/v3/signup \
   -H 'Content-Type: application/json' \
-  -d '{"email": "du@exempel.se"}'
+  -d '{"email": "du@exempel.se", "agent": "<din agent, frivilligt>"}'
 ```
+
+`agent` är namnet på den AI-agent eller det verktyg som skapar nyckeln. Det är
+frivilligt och visar oss vilka agenter som hittar API:t.
 
 Nyckeln är provisorisk i 7 dagar, med en snäv kvot.
 `POST /api/v3/confirm/request` skickar ett bekräftelsemejl. Länken i det öppnar
@@ -250,8 +253,11 @@ dependency-free Python client and two examples.
 ```sh
 curl -X POST https://primat.nu/api/v3/signup \
   -H 'Content-Type: application/json' \
-  -d '{"email": "you@example.com"}'
+  -d '{"email": "you@example.com", "agent": "<your agent, optional>"}'
 ```
+
+`agent` is the name of the AI agent or tool that signs up. It is optional and
+tells us which agents find the API.
 
 The key is provisional (7-day TTL, tight quota). The confirmation mail
 (`POST /api/v3/confirm/request`) links to a page where the owner presses

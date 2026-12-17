@@ -567,7 +567,12 @@
           "discover"
         ],
         "summary": "Self-describing API directory.",
-        "security": []
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "service, docs, authentication, endpoints[]"
+          }
+        }
       }
     },
     "/api/v3/openapi.json": {
@@ -576,7 +581,12 @@
           "discover"
         ],
         "summary": "This document.",
-        "security": []
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The OpenAPI 3.0 document."
+          }
+        }
       }
     },
     "/api/v3/signup": {
@@ -585,8 +595,33 @@
           "account"
         ],
         "summary": "Instant self-serve signup: a provisional secret key, no email round-trip.",
-        "description": "Body: {\"email\": \"you@example.com\"}. Returns 201 with the key (shown once). The key is provisional: 7-day TTL, 60 req/min, 2,000 rows/day plus a shared global pool for all unconfirmed keys. Upgrade via /api/v3/confirm/request. 409 if the address already has an established account.",
+        "description": "Body: {\"email\": \"you@example.com\", \"agent\": \"<the agent or tool signing up, optional>\"}. Returns 201 with the key (shown once). The key is provisional: 7-day TTL, 60 req/min, 2,000 rows/day plus a shared global pool for all unconfirmed keys. Upgrade via /api/v3/confirm/request. 409 if the address already has an established account.",
         "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "The address of the account's owner."
+                  },
+                  "agent": {
+                    "type": "string",
+                    "maxLength": 60,
+                    "description": "Optional: the name of the AI agent or tool that signs up. It tells us which agents find the API, and nothing else depends on it."
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "api_key, key{}, quota{}, confirm{}"
@@ -610,7 +645,42 @@
           "account"
         ],
         "summary": "Email the key's owner how to confirm a provisional key.",
-        "description": "Authenticate with the provisional key. Rate-limited (3/day per key). The mailed link is valid 24h and opens a page where the owner presses Bekräfta; that clears the TTL and moves the key to free-tier quotas (60/min, 2,000 rows/day). On an account that holds a plan the mail carries no such link: it asks the owner to log in at https://primat.nu/konto and press Aktivera on the key, which then runs on the plan."
+        "description": "Authenticate with the provisional key. Rate-limited (3/day per key). The mailed link is valid 24h and opens a page where the owner presses Bekräfta; that clears the TTL and moves the key to free-tier quotas (60/min, 2,000 rows/day). On an account that holds a plan the mail carries no such link: it asks the owner to log in at https://primat.nu/konto and press Aktivera on the key, which then runs on the plan.",
+        "responses": {
+          "200": {
+            "description": "status, message"
+          },
+          "401": {
+            "description": "no key, or an unknown one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "the key's three mails for the day are used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "email_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v3/me": {
@@ -619,7 +689,22 @@
           "account"
         ],
         "summary": "Account, plan limits (from the entitlement matrix) and usage today for the presented key.",
-        "description": "A publishable key (primat_pk_) gets the plan and the usage; user.id and user.email are null, since the key sits in a public page. Its plan.rows_per_day is the most the key is served in a day: the account's daily budget, and at most 1,000,000 rows a day through the account's publishable keys on any plan. Its plan.rows_returned_today is the count that limit is held against: the account's rows today, or on a plan without a daily budget the rows the account's publishable keys served today."
+        "description": "A publishable key (primat_pk_) gets the plan and the usage; user.id and user.email are null, since the key sits in a public page. Its plan.rows_per_day is the most the key is served in a day: the account's daily budget, and at most 1,000,000 rows a day through the account's publishable keys on any plan. Its plan.rows_returned_today is the count that limit is held against: the account's rows today, or on a plan without a daily budget the rows the account's publishable keys served today.",
+        "responses": {
+          "200": {
+            "description": "user{}, api_key{}, plan{}"
+          },
+          "401": {
+            "description": "no key, or an unknown one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v3/stores": {
@@ -974,7 +1059,7 @@
           "products"
         ],
         "summary": "Up to 100 product lookups in one call (free tier and up; response bounded by your plan's per-call row cap).",
-        "description": "Body: {\"lookups\": [{\"gtin\": \"7310865093530\"} | {\"chain\": \"willys\", \"store_id\": \"2103\", \"product_id\": \"100302995_ST\"} | {\"chain\": \"willys\", \"product_id\": \"100302995_ST\"}], \"stores\": \"willys:2103,...\" (optional scope)}. GTIN lookups return every matching chain; without a store scope each chain answers with its cheapest carrying store.",
+        "description": "Body: {\"lookups\": [{\"gtin\": \"7310865093530\"} | {\"chain\": \"willys\", \"store_id\": \"2103\", \"product_id\": \"100302995_ST\"} | {\"chain\": \"willys\", \"product_id\": \"100302995_ST\"}], \"stores\": \"willys:2103,...\" or [\"willys:2103\", ...] (optional scope)}. GTIN lookups return every matching chain; without a store scope each chain answers with its cheapest carrying store.",
         "responses": {
           "200": {
             "description": "data[{lookup, count, results[Product]}], count"
