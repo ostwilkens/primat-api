@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "primat-api"
+dynamic = ["version"]
+description = "Swedish grocery prices API: daily prices per store from ICA, Coop, Willys, Hemköp, Lidl and City Gross, with EAN barcodes"
+readme = "PYPI.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Primat", email = "kontakt@primat.nu" }]
+keywords = [
+  "grocery prices", "supermarket", "Sweden", "Swedish", "price comparison",
+  "ICA", "Coop", "Willys", "Hemköp", "Lidl", "City Gross",
+  "EAN", "GTIN", "barcode", "matpriser", "API client",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Natural Language :: English",
+  "Natural Language :: Swedish",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://primat.nu/api"
+Documentation = "https://primat.nu/api"
+"Plans and prices" = "https://primat.nu/data"
+"MCP server" = "https://primat.nu/koppling"
+Source = "https://github.com/ostwilkens/primat-api"
+
+[tool.hatch.version]
+path = "primat_api.py"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["primat_api.py"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["primat_api.py", "PYPI.md", "LICENSE", "examples"]

@@ -15,7 +15,7 @@ from pathlib import Path
 
 SPEC_URL = "https://primat.nu/api/v3/openapi.json"
 TARGET = Path(__file__).resolve().parent.parent / "openapi.json"
-USER_AGENT = "primat-api-python/0.1.0 (update_openapi.py)"
+USER_AGENT = "primat-api-python/0.3.0 (update_openapi.py)"
 
 
 def main() -> int:

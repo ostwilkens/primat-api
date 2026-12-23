@@ -1,0 +1,39 @@
+# A tag such as v0.3.0 builds the package and publishes it as https://pypi.org/project/primat-api/.
+# No password and no token: PyPI trusts this repository and this file (a "trusted publisher").
+name: Publish to PyPI
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:   # by hand, on a tag: gh workflow run publish.yml --ref v0.3.0
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: The tag and the client say the same version
+        run: test "$GITHUB_REF_NAME" = "v$(python3 -c 'import primat_api; print(primat_api.__version__)')"
+      - run: pipx run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
