@@ -40,7 +40,7 @@ Varje vara i en butik bär prisfakta under `prices`:
 | `member` | Medlemspris, satt bara medan ett medlemspris gäller. |
 | `multiprice`, `member_multiprice` | Styckpris vid köp av `quantity` stycken: `price` 7 med `quantity` 5 betyder "5 för 35 kr". |
 | `comparison` | Jämförpris per kg, l, st eller m, räknat på ordinarie pris. |
-| `offer` | Kampanjen bakom prissättningen just nu (pris, etikett, giltighetstid, medlemskrav), null när ingen gäller. `offer.member_only` är true när kampanjen kräver kedjans medlemskap (till exempel ICA Stammis, Coop MedMera, Lidl Plus), false när den inte gör det och null när det inte är känt. |
+| `offer` | Kampanjen bakom prissättningen just nu (pris, etikett, giltighetstid, medlemskrav), null när ingen gäller. `offer.member_only` är true när kedjan säger att kampanjen kräver dess medlemskort (till exempel ICA Stammis, Coop MedMera, Lidl Plus), false när kedjan inte säger det och null när vi inte vet. Utan kort är priset `regular`, eller `offer.normal_price` när `regular` är null. Är båda null har vi inget pris för den kunden. |
 | `effective` | Det lägsta pris en kund med medlemskort betalar just nu. En sammanställning för enkelhetens skull: kombinera fälten själv när det ska vara exakt. |
 | `previous` | Tidigare pris, i svaren från `/api/v3/deals`. |
 
@@ -273,10 +273,12 @@ spec, a small dependency-free Python client and two examples.
 - Price facts under `prices`: `regular` (what everyone pays, public campaigns
   included), `member`, `multiprice` and `member_multiprice` (per-unit price
   when buying `quantity`), `comparison` (unit price on the regular price),
-  `offer` (the active campaign; its `member_only` is true when it needs the
-  chain's membership, false when not, null when unknown), `effective` (the
-  least price a card-carrying shopper pays right now) and `previous` (on
-  `/api/v3/deals`).
+  `offer` (the active campaign; its `member_only` is true when the chain says
+  that it needs its loyalty card, false when it does not say so, null when we
+  do not know), `effective` (the least price a card-carrying shopper pays right
+  now) and `previous` (on `/api/v3/deals`). Without the card the price is
+  `regular`, or `offer.normal_price` when `regular` is null; when both are null
+  we do not have that customer's price.
 - `changed_at` is the last reading that changed the product's price or pack
   size in the store, or found it back after an absence; `confirmed_at` is when
   the store was last checked. No change since `changed_at` means confirmed
