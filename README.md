@@ -136,7 +136,7 @@ Ett svar som inte är 2xx har formen `{"error": {"code", "message"}}`, med
 ## Python
 
 ```sh
-pip install git+https://github.com/ostwilkens/primat-api
+pip install primat-api
 ```
 
 Paketet är en enda fil, `primat_api.py`. Den använder bara standardbiblioteket
@@ -323,7 +323,7 @@ first (`Kött, chark & fågel > Kött > Fläsk`), the same value as on the produ
 rows, and null when the chain states none. `/api/v3/deals` gives drops of
 the ordinary price on products without a campaign.
 
-**Python.** `pip install git+https://github.com/ostwilkens/primat-api`, or
+**Python.** `pip install primat-api`, or
 copy `primat_api.py`: one file, standard library only, Python 3.10+. See the
 Python section above for the methods and the errors it raises (401, 402 with
 `trial_required`, `tryout_expired` or `tryout_used`, 403, 404, 429 with

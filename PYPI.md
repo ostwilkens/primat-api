@@ -7,7 +7,7 @@ This is the official client for the [Primat API](https://primat.nu/api). It
 uses the standard library only and needs Python 3.10 or later.
 
 ```sh
-pip install git+https://github.com/ostwilkens/primat-api
+pip install primat-api
 ```
 
 ## What you can ask for
