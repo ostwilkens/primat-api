@@ -3,7 +3,7 @@
   "info": {
     "title": "Primat API",
     "version": "3.0",
-    "description": "Daily per-store Swedish grocery prices: ICA, Coop, Willys, Hemköp, Lidl, City Gross. The assortment prices are each store's prices in its e-commerce (its online shop), and the offers apply in the store, except those whose offer label says they apply online only (\"Gäller endast online\": offer_label on /prices rows, prices.offer.label elsewhere); for stores without e-commerce (tier offers_only), part of the assortment, mostly offers. v3 is the agent-first surface: v2's price-fact semantics (regular, member, per-unit multibuy, campaign; changed_at/confirmed_at change-log semantics; gtin) plus a place->store resolver, keyset cursor pages over full store catalogs, bounded batch lookup, generation-pinned deep price history, an instant no-email signup and publishable keys for client-side apps.\n\nChange-log semantics: changed_at is when a price last CHANGED; confirmed_at is when the store was last checked. No change since changed_at means CONFIRMED UNCHANGED, not unmeasured.\n\nSignup ladder: POST /api/v3/signup (instant provisional secret key, 7-day TTL, tight shared quota) -> POST /api/v3/confirm/request + the owner presses Bekräfta on the page the mailed link opens -> free tier -> paid plans at https://primat.nu/data. A plan covers the keys its owner has confirmed or created logged in: a provisional key on an account with a plan becomes one of them when the owner presses Aktivera on it at https://primat.nu/konto.\n\nAttribution (gratisnivån): visa ”Prisdata från primat.nu” med länk till https://primat.nu där datat visas. Every data response carries the credit in its `attribution` field. Redistribution of the data as a dataset (mirrors, dumps, price-data APIs) is not permitted on any plan — build products, don't resell the data. A synced database is for your own use, and yours to keep if you cancel. Full villkor: https://primat.nu/villkor.\n\nPrimat är under utveckling. Strukturen, datat och prismodellen kan komma att ändras. Om ändringar sker så ser vi till att meddela användare via epost.",
+    "description": "Daily per-store Swedish grocery prices: ICA, Coop, Willys, Hemköp, Lidl, City Gross. The assortment prices are each store's prices in its e-commerce (its online shop), and the offers apply in the store, except those whose offer label says they apply online only (\"Gäller endast online\": offer_label on /prices rows, prices.offer.label elsewhere); for stores without e-commerce (tier offers_only), part of the assortment, mostly offers. v3 is the agent-first surface: v2's price-fact semantics (regular, member, per-unit multibuy, campaign; changed_at/confirmed_at change-log semantics; gtin) plus a place->store resolver, keyset cursor pages over full store catalogs, bounded batch lookup, generation-pinned deep price history, an instant no-email signup and publishable keys for client-side apps.\n\nChange-log semantics: changed_at is the last reading that CHANGED the product's price or pack size in the store, or found it back after an absence; confirmed_at is when the store was last checked. No change since changed_at means CONFIRMED UNCHANGED, not unmeasured. A campaign that starts or ends does not always move changed_at: prices.offer has the one that runs now.\n\nSignup ladder: POST /api/v3/signup (instant provisional secret key, 7-day TTL, tight shared quota) -> POST /api/v3/confirm/request + the owner presses Bekräfta on the page the mailed link opens -> free tier (Gratis: 2,000 rows/day) -> Basic (100,000 rows/day; starts with a 30-day free trial, card required, then 249 SEK/month ex VAT, cancel anytime) -> Plus (300,000 rows/day, 799 SEK/month ex VAT) and larger plans at https://primat.nu/data. A row is one product at one store in an answer (a search without stores= has one row per product and chain); store lookups cost none, and limit= sets how many rows an answer has at most. A plan covers the keys its owner has confirmed or created logged in: a provisional key on an account with a plan becomes one of them when the owner presses Aktivera on it at https://primat.nu/konto.\n\nAttribution (gratisnivån): visa ”Prisdata från primat.nu” med länk till https://primat.nu där datat visas. Every data response carries the credit in its `attribution` field. Redistribution of the data as a dataset (mirrors, dumps, price-data APIs) is not permitted on any plan — build products, don't resell the data. A synced database is for your own use, and yours to keep if you cancel. Full villkor: https://primat.nu/villkor.\n\nPrimat är under utveckling. Strukturen, datat och prismodellen kan komma att ändras. Om ändringar sker så ser vi till att meddela användare via epost.",
     "contact": {
       "email": "kontakt@primat.nu"
     }
@@ -44,7 +44,7 @@
       "stores": {
         "name": "stores",
         "in": "query",
-        "description": "Store scope: comma-separated chain:store_id pairs, e.g. stores=willys:2103,citygross:3204 (max 15). Find ids via /api/v3/stores/resolve.",
+        "description": "Store scope: comma-separated chain:store_id pairs, e.g. stores=willys:2103,citygross:3204 (max 15). Find ids via /api/v3/stores/resolve. A store's second_number (/api/v3/stores) answers too: the rows carry the store's store_id, and the answer says which number was read as which in second_numbers, e.g. {\"coop:133100\": \"coop:133111\"}.",
         "schema": {
           "type": "string"
         }
@@ -56,7 +56,7 @@
           "type": "integer",
           "default": 100
         },
-        "description": "Row cap per call; also capped by your plan's max_rows_per_call."
+        "description": "At most this many rows in the answer. Your plan has a ceiling per call (max_rows_per_call in /api/v3/me: 200 on Gratis, 1,000 on the paid plans), and a higher limit is lowered to it."
       }
     },
     "schemas": {
@@ -69,11 +69,20 @@
             "properties": {
               "code": {
                 "type": "string",
-                "description": "Machine code, e.g. invalid_api_key, rate_limited, daily_row_budget_exceeded, query_required, bad_request, not_found, product_not_found, place_not_found, upgrade_required, trial_required, tryout_expired, tryout_used, origin_not_allowed, read_only_key, email_in_use, invalid_email, signup_limit_reached, history_timeout, service_unavailable, secret_key_required, feed_not_ready, snapshot_gone, delta_gone."
+                "description": "Machine code, e.g. invalid_api_key, rate_limited, daily_row_budget_exceeded, query_required, bad_request, not_found, product_not_found, place_not_found, upgrade_required, trial_required, tryout_expired, tryout_used, origin_not_allowed, read_only_key, email_in_use, invalid_email, signup_limit_reached, history_timeout, body_too_large, busy, service_unavailable, secret_key_required, feed_not_ready, snapshot_gone, delta_gone."
               },
               "message": {
                 "type": "string",
                 "description": "Human/agent-readable English text, including the way forward (signup path on quota errors)."
+              },
+              "resets_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "On daily_row_budget_exceeded: when the day's rows start again (midnight UTC)."
+              },
+              "trial_url": {
+                "type": "string",
+                "description": "On a quota error, where the account's owner starts the free Basic trial. Present when this answer knows that the account may start it: its absence says nothing about the account."
               }
             },
             "required": [
@@ -149,6 +158,11 @@
               "price": {
                 "type": "number",
                 "nullable": true
+              },
+              "normal_price": {
+                "type": "number",
+                "nullable": true,
+                "description": "The ordinary price of one, to show beside the campaign's: the chain's own figure for it, else regular where that is higher than the campaign's price. Read it here, not in regular: a chain may put the campaign's price in its price list, and regular is then that price. null when the chain states none, as for most offers of stores without a price list."
               },
               "label": {
                 "type": "string",
@@ -251,11 +265,16 @@
             "type": "object",
             "properties": {
               "primat": {
-                "type": "string"
+                "type": "string",
+                "description": "The product on primat.nu: its prices in the whole country."
               },
               "source": {
                 "type": "string",
                 "nullable": true
+              },
+              "primat_store": {
+                "type": "string",
+                "description": "The product at this very store on primat.nu: price, offer and the price over time."
               },
               "image": {
                 "type": "string",
@@ -299,6 +318,20 @@
             "type": "string",
             "nullable": true
           },
+          "amount": {
+            "type": "number",
+            "nullable": true,
+            "description": "The pack's size in unit, as in Product."
+          },
+          "unit": {
+            "type": "string",
+            "nullable": true
+          },
+          "sold_by_weight": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "True for an item the chain sells by weight: its prices are for the approximate weight in amount/unit."
+          },
           "changed_at": {
             "type": "string",
             "format": "date-time"
@@ -336,6 +369,11 @@
             "nullable": true,
             "description": "The current campaign price, member campaigns included; null when no campaign is live at this store. offers=1 returns exactly the rows where it is set."
           },
+          "offer_normal_price": {
+            "type": "number",
+            "nullable": true,
+            "description": "The ordinary price of one, to show beside offer_price: the chain's own figure for it, else price where that is higher. price itself can be the campaign's. null when the chain states none, and when no campaign is live."
+          },
           "offer_label": {
             "type": "string",
             "nullable": true,
@@ -362,6 +400,11 @@
           },
           "store_id": {
             "type": "string"
+          },
+          "second_number": {
+            "type": "string",
+            "nullable": true,
+            "description": "Another number the chain has for the same store: Coop numbers some of its stores one way in its e-commerce and another in its store finder. Calls answer to both numbers; rows carry store_id."
           },
           "name": {
             "type": "string"
@@ -403,7 +446,7 @@
               "offers_only",
               null
             ],
-            "description": "full = complete assortment with prices, the store's prices in its e-commerce (its online shop); offers_only = campaign prices, no assortment (for Lidl, its national online selection of a few hundred products, mostly campaigns)."
+            "description": "full = complete assortment with prices, the store's prices in its e-commerce (its online shop); offers_only = campaign prices, no assortment: the chain publishes none for the store, or the store has closed its e-commerce (for Lidl, its national online selection of a few hundred products, mostly campaigns)."
           },
           "confirmed_at": {
             "type": "string",
@@ -414,7 +457,7 @@
       },
       "ResolveResult": {
         "type": "object",
-        "description": "The site's own place -> store-set model: ranked nearby stores plus the default selection the consumer site would pick (nearest full-catalog door of each chain first, max 2/chain, 10 total, offers_only doors last).",
+        "description": "The site's own place -> store-set model: the nearest stores with their distance, and the default selection the consumer site would pick, one store per chain: the nearest with a full catalog, or the chain's nearest offers_only store where it has none in range. selection_rule in the answer states the whole rule.",
         "properties": {
           "query": {
             "type": "object"
@@ -486,7 +529,7 @@
       },
       "HistoryPoint": {
         "type": "object",
-        "description": "One price CHANGE day. Absence of a date means confirmed unchanged; price and member_price null means delisted from the store; member_price alone means only the members' price is published.",
+        "description": "One price CHANGE day. Absence of a date means confirmed unchanged; price and member_price null means delisted from the store; member_price alone means only the members' price is published. A store that closes its e-commerce delists that day what its price list carried; after that its series follows only its offers feed, as an offers_only store's does.",
         "properties": {
           "date": {
             "type": "string",
@@ -552,6 +595,13 @@
             "type": "string"
           }
         }
+      },
+      "UnknownStores": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Only in an answer to a call that named stores which do not exist, misspelt or gone: those keys. The rest of the answer is for the other stores. /api/v3/stores/resolve gives the keys near a place."
       }
     }
   },
@@ -624,7 +674,7 @@
         },
         "responses": {
           "201": {
-            "description": "api_key, key{}, quota{}, confirm{}"
+            "description": "api_key, key{}, quota{}, plans{}, confirm{}"
           },
           "409": {
             "description": "email_in_use",
@@ -645,7 +695,7 @@
           "account"
         ],
         "summary": "Email the key's owner how to confirm a provisional key.",
-        "description": "Authenticate with the provisional key. Rate-limited (3/day per key). The mailed link is valid 24h and opens a page where the owner presses Bekräfta; that clears the TTL and moves the key to free-tier quotas (60/min, 2,000 rows/day). On an account that holds a plan the mail carries no such link: it asks the owner to log in at https://primat.nu/konto and press Aktivera on the key, which then runs on the plan.",
+        "description": "Authenticate with the provisional key. 3 mails per address, in all. The mailed link is valid 24h and opens a page where the owner presses Bekräfta; that clears the TTL and moves the key to free-tier quotas (60/min, 2,000 rows/day). On an account that holds a plan the mail carries no such link: it asks the owner to log in at https://primat.nu/konto and press Aktivera on the key, which then runs on the plan.",
         "responses": {
           "200": {
             "description": "status, message"
@@ -661,7 +711,7 @@
             }
           },
           "429": {
-            "description": "the key's three mails for the day are used",
+            "description": "the address's three mails are used",
             "content": {
               "application/json": {
                 "schema": {
@@ -689,10 +739,10 @@
           "account"
         ],
         "summary": "Account, plan limits (from the entitlement matrix) and usage today for the presented key.",
-        "description": "A publishable key (primat_pk_) gets the plan and the usage; user.id and user.email are null, since the key sits in a public page. Its plan.rows_per_day is the most the key is served in a day: the account's daily budget, and at most 1,000,000 rows a day through the account's publishable keys on any plan. Its plan.rows_returned_today is the count that limit is held against: the account's rows today, or on a plan without a daily budget the rows the account's publishable keys served today.",
+        "description": "A publishable key (primat_pk_) gets the plan and the usage; user.id and user.email are null, since the key sits in a public page. Its plan.rows_per_day is the most the key is served in a day: the account's daily budget, and at most 1,000,000 rows a day through the account's publishable keys on any plan. Its plan.rows_returned_today is the count that limit is held against: the account's rows today, or on a plan without a daily budget the rows the account's publishable keys served today. plan.rows_left_today is what is left of the day (null on a plan without a daily budget), and plan.resets_at when the count starts again. plan.status is the state of the account's subscription, in Stripe's words: \"trialing\" (the free trial), \"active\", \"past_due\" (the latest payment did not go through; the owner changes the card at https://primat.nu/konto), or once it has ended \"canceled\" or another of Stripe's statuses. A plan given by hand is \"granted\" (\"active\" where the account has had a subscription before), and an account with neither a plan nor a subscription, now or before, gets null, as does one whose given plan has ended. plan.current_period_end is when the trial, the paid period or the granted plan ends (UTC), and plan.cancel_at when a cancelled subscription ends (null while no cancellation is recorded); both are null once the subscription has ended. A publishable key, and a key its account's owner has not confirmed, gets null in all three. On a subscription paid by the year plan.sek_per_year_ex_vat is its price, charged again at plan.current_period_end unless the subscription is cancelled; the field is left out everywhere else. trial_offer is the free Basic trial (plan, days, rows_per_day, rate_limit_per_minute, card_required, sek_per_month_ex_vat_after, url, note) while the account may still start it, else null (always null for a publishable key): it is an offer, never the state of a trial that runs.",
         "responses": {
           "200": {
-            "description": "user{}, api_key{}, plan{}"
+            "description": "user{}, api_key{}, plan{}, upgrade, trial_offer{} or null"
           },
           "401": {
             "description": "no key, or an unknown one",
@@ -713,7 +763,7 @@
           "stores"
         ],
         "summary": "Store register with coverage tier and confirmed_at.",
-        "description": "Free on every plan: store lookups don't count toward rows/day.",
+        "description": "The whole country's stores. For those near a place, use /api/v3/stores/resolve. Free on every plan: store lookups don't count toward rows/day.",
         "parameters": [
           {
             "name": "all",
@@ -756,7 +806,7 @@
           "stores"
         ],
         "summary": "Place -> ranked nearby stores + the site's own default store selection.",
-        "description": "Give ONE of: place= (locality name or 5-digit postcode), postcode=, or lat=&lon=. The default_selection is exactly what the consumer site would pick for that visitor — use it directly as the stores= parameter. Free on every plan: store lookups don't count toward rows/day.",
+        "description": "Give ONE of: place= (locality name or 5-digit postcode), postcode=, or lat=&lon=. The default_selection is exactly what the consumer site would pick for that visitor: use it directly as the stores= parameter. stores holds the 30 nearest, nearest first; limit= shows up to 200, for a larger city's stores with a full catalog. Free on every plan: store lookups don't count toward rows/day.",
         "parameters": [
           {
             "name": "place",
@@ -785,6 +835,17 @@
             "schema": {
               "type": "number"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 30,
+              "minimum": 1,
+              "maximum": 200
+            },
+            "description": "How many of the nearest stores to show. Those in default_selection are always shown."
           }
         ],
         "responses": {
@@ -817,7 +878,7 @@
           "products"
         ],
         "summary": "Ranked product search.",
-        "description": "With stores=: every carrying (store, product) row in your stores. Without: one row per product at its cheapest carrying store nationally. For FULL store catalogs use /api/v3/prices (keyset pages) — search is ranked and bounded, it does not paginate.",
+        "description": "Best match first, ranked as in primat.nu's own search. With stores=: one row per store that has the product, in the order you name the stores, and a product's rows come together, over the chains too: the same barcode is the same product, whatever each chain calls it. Without: one row per product and chain, at the chain's cheapest store in the country. has_more says that more products match than the answer holds: raise limit= or add a word (q=smör normalsaltat). A search looks at the 400 best matches: where a word as common as q=mjölk has that many, has_more is true at any limit, and only a narrower search ends that. A size in q only matches products with the size in their name: leave it out and read amount and unit. To follow products you have found, use /api/v3/batch; for a store's whole catalog, /api/v3/prices.",
         "parameters": [
           {
             "name": "q",
@@ -836,7 +897,7 @@
         ],
         "responses": {
           "200": {
-            "description": "data[Product], count, query",
+            "description": "data[Product], count, has_more, query",
             "content": {
               "application/json": {
                 "schema": {
@@ -851,8 +912,15 @@
                     "count": {
                       "type": "integer"
                     },
+                    "has_more": {
+                      "type": "boolean",
+                      "description": "More products match than the answer holds. Stays true at any limit when 400 or more match."
+                    },
                     "query": {
                       "type": "string"
+                    },
+                    "unknown_stores": {
+                      "$ref": "#/components/schemas/UnknownStores"
                     }
                   }
                 }
@@ -917,7 +985,7 @@
           "products"
         ],
         "summary": "Full store catalogs as keyset cursor pages.",
-        "description": "The bulk surface: every current price row for up to 15 stores, paged with an opaque keyset cursor over (product_id, chain, store_id) — pages are stable, never skip or duplicate a row, and interleave the same product across your stores for easy comparison. Follow next_cursor until null. With offers=1 the pages hold only the rows with a current campaign price: a store's campaigns without the rest of its catalog.",
+        "description": "The bulk surface: every current price row for up to 15 stores, paged with an opaque keyset cursor over (product_id, chain, store_id) — pages are stable and never skip or duplicate a row. A product's rows at several stores of one chain come together; every chain numbers its products in its own way, so match them over chains by gtin. Follow next_cursor until null. With offers=1 the pages hold only the rows with a current campaign price: a store's campaigns without the rest of its catalog.",
         "parameters": [
           {
             "name": "stores",
@@ -942,7 +1010,8 @@
               "type": "integer",
               "default": 500,
               "maximum": 1000
-            }
+            },
+            "description": "Rows per page. Your plan's ceiling per call goes before it (200 on Gratis); next_cursor leads to the rest."
           },
           {
             "name": "offers",
@@ -981,6 +1050,9 @@
                     },
                     "bundle_id": {
                       "type": "string"
+                    },
+                    "unknown_stores": {
+                      "$ref": "#/components/schemas/UnknownStores"
                     }
                   }
                 }
@@ -1021,7 +1093,7 @@
         ],
         "responses": {
           "200": {
-            "description": "data[Product], count"
+            "description": "data[Product], count, unknown_stores (only when the call named one)"
           }
         }
       }
@@ -1048,7 +1120,7 @@
         ],
         "responses": {
           "200": {
-            "description": "data[Product], count"
+            "description": "data[Product], count, unknown_stores (only when the call named one)"
           }
         }
       }
@@ -1058,11 +1130,90 @@
         "tags": [
           "products"
         ],
-        "summary": "Up to 100 product lookups in one call (free tier and up; response bounded by your plan's per-call row cap).",
-        "description": "Body: {\"lookups\": [{\"gtin\": \"7310865093530\"} | {\"chain\": \"willys\", \"store_id\": \"2103\", \"product_id\": \"100302995_ST\"} | {\"chain\": \"willys\", \"product_id\": \"100302995_ST\"}], \"stores\": \"willys:2103,...\" or [\"willys:2103\", ...] (optional scope)}. GTIN lookups return every matching chain; without a store scope each chain answers with its cheapest carrying store.",
+        "summary": "Up to 100 known products in one call, at the stores you name (free tier and up; an answer holds at most your plan's max_rows_per_call rows).",
+        "description": "For following the same products day after day. A lookup names a product by gtin (at every chain that has it) or by chain and product_id (goods without a gtin, such as loose fruit). stores holds for the whole call: one row per store that has the product. Without stores each chain answers with its cheapest store. A store_id in a lookup, with its chain, asks for that store alone: in a lookup by chain and product_id, and in one by gtin when the call has no stores. With a gtin and stores the lookup's other fields are ignored, so a product you have saved can be sent as it is. A lookup that nothing matches has count 0 and costs no rows. Above max_rows_per_call (200 on Gratis, 1,000 on the paid plans) the call is refused with 400: split it. The key has to be confirmed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "lookups"
+                ],
+                "properties": {
+                  "lookups": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "gtin": {
+                          "type": "string",
+                          "description": "The product at every chain that has it. Goes before chain and product_id."
+                        },
+                        "chain": {
+                          "type": "string"
+                        },
+                        "product_id": {
+                          "type": "string",
+                          "description": "With chain: the chain's own product."
+                        },
+                        "store_id": {
+                          "type": "string",
+                          "description": "With chain: this store only. In a lookup by gtin it counts when the call has no stores."
+                        }
+                      }
+                    }
+                  },
+                  "stores": {
+                    "description": "chain:store_id keys (max 15), as a list or one comma-separated string.",
+                    "oneOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "lookups": [
+                  {
+                    "gtin": "7310865093530"
+                  },
+                  {
+                    "chain": "willys",
+                    "product_id": "100152264_KG"
+                  }
+                ],
+                "stores": [
+                  "willys:2193",
+                  "hemkop:4256"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "data[{lookup, count, results[Product]}], count"
+            "description": "data[{lookup, count, results[Product]}], count, unknown_stores (only when the call named one)"
+          },
+          "400": {
+            "description": "bad_request: the body's shape, or more rows than the key's plan has per call",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "403": {
             "description": "upgrade_required",
@@ -1156,11 +1307,31 @@
         ],
         "responses": {
           "200": {
-            "description": "HistoryResult",
+            "description": "HistoryResult, unknown_stores (only when the call named one)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HistoryResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "upgrade_required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "product_not_found: no product has that GTIN, or none of the stores in stores= carries it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }

@@ -1,4 +1,9 @@
-# Primat API
+# Primat API: Swedish grocery prices (svenska matpriser)
+
+Daily grocery prices per store in Sweden, from ICA, Coop, Willys, Hemköp, Lidl
+and City Gross: as an API with a free key, a Python package and an
+[MCP server](https://github.com/ostwilkens/primat-mcp).
+[In English below](#english).
 
 Primat API är ett API för svenska matpriser: dagliga priser per butik från
 ICA, Coop, Willys, Hemköp, Lidl och City Gross. Det här är Primats eget repo
@@ -15,8 +20,8 @@ Villkor: [primat.nu/villkor](https://primat.nu/villkor)
 ## Vad API:t innehåller
 
 - Priserna som kedjorna själva publicerar per butik, insamlade varje dag.
-- 2 837 butiker med aktuella priser och 214 388 produkter, enligt
-  [primat.nu/press](https://primat.nu/press) den 7 november 2026. Aktuella
+- 2 758 butiker med aktuella priser och 153 030 produkter, enligt
+  [primat.nu/press](https://primat.nu/press) den 23 december 2026. Aktuella
   siffror finns där.
 - Varje butik har en täckningsnivå: `full` är hela sortimentet med priser,
   `offers_only` är kampanjpriser, där butiken inte listar hela sitt sortiment
@@ -41,9 +46,12 @@ Varje vara i en butik bär prisfakta under `prices`:
 | `effective` | Det lägsta pris en kund med medlemskort betalar just nu. En sammanställning för enkelhetens skull: kombinera fälten själv när det ska vara exakt. |
 | `previous` | Tidigare pris, i svaren från `/api/v3/deals`. |
 
-Tidsstämplarna följer en ändringslogg: `changed_at` är när priset senast
-ändrades, `confirmed_at` är när butiken senast kontrollerades. Ingen ändring
-sedan `changed_at` betyder bekräftat oförändrat, inte omätt. I historiken
+Tidsstämplarna följer en ändringslogg: `changed_at` är den läsning som senast
+ändrade varans pris eller förpackning i butiken, eller som fann den igen efter
+ett uppehåll, och `confirmed_at` är när butiken senast kontrollerades. Ingen
+ändring sedan `changed_at` betyder bekräftat oförändrat, inte omätt. En
+kampanj som börjar eller slutar flyttar inte alltid `changed_at`: `offer` har
+den som gäller nu. I historiken
 står de dagar priset ändrades: ett datum som saknas betyder oförändrat,
 `price` och `member_price` null betyder att varan inte längre finns i butiken,
 och ett `member_price` utan `price` betyder att kedjan bara publicerar
@@ -127,8 +135,12 @@ Ett svar som inte är 2xx har formen `{"error": {"code", "message"}}`, med
 
 ## Python
 
-`primat_api.py` använder bara standardbiblioteket och kräver Python 3.10
-eller senare. Kopiera filen eller klona repot.
+```sh
+pip install git+https://github.com/ostwilkens/primat-api
+```
+
+Paketet är en enda fil, `primat_api.py`. Den använder bara standardbiblioteket
+och kräver Python 3.10 eller senare. Det går lika bra att kopiera filen.
 
 ```python
 from primat_api import Primat
@@ -155,6 +167,8 @@ for row in api.iter_prices("willys:2193", offers=True):
 
 | Metod | Anrop |
 | --- | --- |
+| `signup(email, agent=)`, en funktion utan nyckel | `POST /api/v3/signup` |
+| `confirm()` | `POST /api/v3/confirm/request` |
 | `me()` | `GET /api/v3/me` |
 | `stores(all=False)` | `GET /api/v3/stores` |
 | `resolve(place, postcode=, lat=, lon=)` | `GET /api/v3/stores/resolve` |
@@ -186,6 +200,18 @@ python3 examples/store_deals.py Uppsala                        # prissänkningar
 Specifikationen i [openapi.json](openapi.json) är en kopia av
 https://primat.nu/api/v3/openapi.json och uppdateras med
 `python3 scripts/update_openapi.py`.
+
+## MCP-server
+
+Claude, ChatGPT, Codex och andra MCP-klienter kan läsa priserna utan nyckel:
+jämföra en vara mellan butikerna nära en ort, lista erbjudanden och hitta
+butiker.
+
+```sh
+claude mcp add --transport http primat https://primat.nu/mcp
+```
+
+Mer: [primat.nu/koppling](https://primat.nu/koppling).
 
 ## Din egen databas
 
@@ -230,12 +256,12 @@ Frågor: [kontakt@primat.nu](mailto:kontakt@primat.nu).
 
 The Primat API serves daily per-store Swedish grocery prices from ICA, Coop,
 Willys, Hemköp, Lidl and City Gross: regular, member, multibuy and campaign
-prices, GTIN/EAN-keyed, with change-log history since December 2025. This is
-Primat's own repository for the API: the OpenAPI spec, a small
-dependency-free Python client and two examples.
+prices, GTIN/EAN-keyed. The API also has price history since December 2025,
+on the Byrå plan. This is Primat's own repository for the API: the OpenAPI
+spec, a small dependency-free Python client and two examples.
 
-- [primat.nu/press](https://primat.nu/press) lists 2 837 stores with current
-  prices (7 November 2026). Each store has a coverage tier: `full` (complete
+- [primat.nu/press](https://primat.nu/press) lists 2 758 stores with current
+  prices (23 December 2026). Each store has a coverage tier: `full` (complete
   assortment with prices) or `offers_only` (campaign prices, no assortment;
   for Lidl, its national online selection of a few hundred products, mostly
   campaigns).
@@ -244,9 +270,11 @@ dependency-free Python client and two examples.
   when buying `quantity`), `comparison` (unit price on the regular price),
   `offer` (the active campaign), `effective` (the least price a card-carrying
   shopper pays right now) and `previous` (on `/api/v3/deals`).
-- `changed_at` is when the price last changed, `confirmed_at` when the store
-  was last checked. No change since `changed_at` means confirmed unchanged,
-  not unmeasured.
+- `changed_at` is the last reading that changed the product's price or pack
+  size in the store, or found it back after an absence; `confirmed_at` is when
+  the store was last checked. No change since `changed_at` means confirmed
+  unchanged, not unmeasured. A campaign that starts or ends does not always
+  move it: `offer` has the one that runs now.
 
 **Key.** A key in one call, no email round-trip:
 
@@ -295,10 +323,12 @@ first (`Kött, chark & fågel > Kött > Fläsk`), the same value as on the produ
 rows, and null when the chain states none. `/api/v3/deals` gives drops of
 the ordinary price on products without a campaign.
 
-**Python.** `primat_api.py` is standard library only, Python 3.10+. See the
+**Python.** `pip install git+https://github.com/ostwilkens/primat-api`, or
+copy `primat_api.py`: one file, standard library only, Python 3.10+. See the
 Python section above for the methods and the errors it raises (401, 402 with
 `trial_required`, `tryout_expired` or `tryout_used`, 403, 404, 429 with
-`Retry-After`).
+`Retry-After`). A key can be fetched from Python too:
+`signup("you@example.com")["api_key"]`.
 
 ```python
 from primat_api import Primat
@@ -309,11 +339,21 @@ for row in api.products("mellanmjölk", stores=stores, limit=20)["data"]:
     print(row["chain"], row["store_id"], row["name"], row["prices"]["regular"])
 ```
 
+**MCP server.** Claude, ChatGPT, Codex and other MCP clients can read the
+prices without a key: compare a product between the stores near a place, list
+offers, find stores.
+
+```sh
+claude mcp add --transport http primat https://primat.nu/mcp
+```
+
+More: [primat.nu/koppling](https://primat.nu/koppling).
+
 **Your own database.** Pro keeps all current prices in a database of your
 own, in SQLite, DuckDB or Postgres, or as Parquet files straight from the
 feed. You fetch a snapshot once and then only the changes, which arrive after
 each price wave (most between midnight and 09:00 Swedish time). The database
-is included in Pro and Byrå.
+is included in Pro and Byrå, and it is for your own use.
 
 ```sh
 uv run https://primat.nu/api/synk/primat-sync.py sqlite:///primat.sqlite

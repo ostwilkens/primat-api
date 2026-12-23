@@ -4,11 +4,14 @@ Daily per-store Swedish grocery prices from ICA, Coop, Willys, Hemköp, Lidl
 and City Gross. Docs: https://primat.nu/api. Contract:
 https://primat.nu/api/v3/openapi.json (a copy sits next to this file).
 
-Standard library only, Python 3.10 or later.
+Standard library only, Python 3.10 or later. To install, copy this file or
 
-    from primat_api import Primat
+    pip install git+https://github.com/ostwilkens/primat-api
 
-    api = Primat()                          # key from PRIMAT_API_KEY
+    from primat_api import Primat, signup
+
+    key = signup("you@example.com")["api_key"]    # once; save it
+    api = Primat(key)       # Primat() reads the key from PRIMAT_API_KEY
     place = api.resolve(place="Uppsala")
     stores = place["default_selection"]     # ready for stores=
     for row in api.products("kaffe", stores=stores, limit=10)["data"]:
@@ -34,6 +37,7 @@ from typing import Any
 
 __all__ = [
     "Primat",
+    "signup",
     "PrimatError",
     "AuthenticationError",
     "PaymentRequiredError",
@@ -41,7 +45,7 @@ __all__ = [
     "NotFoundError",
     "RateLimitError",
 ]
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 BASE_URL = "https://primat.nu"
 USER_AGENT = f"primat-api-python/{__version__}"
@@ -109,6 +113,30 @@ _ERROR_CLASSES: dict[int, type[PrimatError]] = {
 }
 
 
+def signup(email: str, *, agent: str | None = None,
+           base_url: str = BASE_URL, timeout: float = 60) -> dict:
+    """POST /api/v3/signup: a key at once, without a mail first.
+
+    The answer's api_key is shown only here: save it. It works for 7 days;
+    Primat(key).confirm() makes it a key on the free plan. agent is the name
+    of the AI agent or tool that signs up, optional. An address that already
+    has an account answers 409 email_in_use."""
+    body = {"email": email}
+    if agent:
+        body["agent"] = agent
+    request = urllib.request.Request(
+        base_url.rstrip("/") + "/api/v3/signup", method="POST",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Accept": "application/json", "User-Agent": USER_AGENT,
+                 "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as resp:
+            return _parse_ok(resp.status, resp.headers, resp.read())
+    except urllib.error.HTTPError as exc:
+        error = _parse_error(exc.code, exc.headers, exc.read())
+    raise error
+
+
 class Primat:
     """Client for https://primat.nu/api/v3.
 
@@ -144,6 +172,12 @@ class Primat:
     def me(self) -> dict:
         """GET /api/v3/me: account, plan limits and today's usage."""
         return self._get("/api/v3/me")
+
+    def confirm(self) -> dict:
+        """POST /api/v3/confirm/request: mails the key's owner a link. When
+        the owner has pressed Bekräfta there, a key from signup() stays, on
+        the free plan."""
+        return self._request("POST", "/api/v3/confirm/request")
 
     # -- stores ----------------------------------------------------------
 
@@ -240,7 +274,7 @@ class Primat:
             body["stores"] = scope
         return self._request("POST", "/api/v3/batch", body=body)
 
-    # -- history (Pro and Byrå) -----------------------------------------
+    # -- history (Byrå) --------------------------------------------------
 
     def history(self, chain: str, store_id: str, product_id: str) -> dict:
         """GET /api/v3/history/{chain}/{store_id}/{product_id}: the days a
