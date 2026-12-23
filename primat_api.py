@@ -6,7 +6,7 @@ https://primat.nu/api/v3/openapi.json (a copy sits next to this file).
 
 Standard library only, Python 3.10 or later. To install, copy this file or
 
-    pip install git+https://github.com/ostwilkens/primat-api
+    pip install primat-api
 
     from primat_api import Primat, signup
 
