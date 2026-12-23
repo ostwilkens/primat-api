@@ -15,8 +15,6 @@ Specifikation: [openapi.json](https://primat.nu/api/v3/openapi.json) ·
 Nivåer och priser: [primat.nu/data](https://primat.nu/data) ·
 Villkor: [primat.nu/villkor](https://primat.nu/villkor)
 
-[English below](#english)
-
 ## Vad API:t innehåller
 
 - Priserna som kedjorna själva publicerar per butik, insamlade varje dag.
@@ -155,14 +153,19 @@ for row in api.products("mellanmjölk", stores=stores, limit=20)["data"]:
     print(row["chain"], row["store_id"], row["name"],
           prices["regular"], prices["effective"])
 
-# Hela sortimentet i en butik, sida för sida:
-for row in api.iter_prices("willys:2193", limit=500):
-    print(row["product_id"], row["name"], row["price"])
-
-# Bara butikens aktuella kampanjer, med varans kategori:
+# En butiks aktuella kampanjer, med varans kategori:
 for row in api.iter_prices("willys:2193", offers=True):
     print(row["category"], row["name"], row["offer_price"],
           row["offer_label"], row["offer_valid_until"])
+```
+
+Hela prislistan för samma butik är omkring 11 000 rader, fler än en
+gratisnyckel har på en dag (*about 11,000 rows, more than a free key has in a
+day*):
+
+```python
+for row in api.iter_prices("willys:2193", limit=500):
+    print(row["product_id"], row["name"], row["price"])
 ```
 
 | Metod | Anrop |
