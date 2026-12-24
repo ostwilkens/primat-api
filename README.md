@@ -36,12 +36,12 @@ Varje vara i en butik bär prisfakta under `prices`:
 
 | Fält | Betydelse |
 | --- | --- |
-| `regular` | Ordinarie pris, det alla betalar (publika kampanjer inräknade). |
+| `regular` | Vad en kostar i dag utan medlemskort. Under en kampanj kan det vara kampanjens pris: det ordinarie står då i `offer.normal_price`. |
 | `member` | Medlemspris, satt bara medan ett medlemspris gäller. |
 | `multiprice`, `member_multiprice` | Styckpris vid köp av `quantity` stycken: `price` 7 med `quantity` 5 betyder "5 för 35 kr". |
 | `comparison` | Jämförpris per kg, l, st eller m, räknat på ordinarie pris. |
-| `offer` | Kampanjen bakom prissättningen just nu (pris, etikett, giltighetstid), null när ingen gäller. |
-| `effective` | Det lägsta pris en kund med medlemskort betalar just nu. En sammanställning för enkelhetens skull: kombinera fälten själv när det ska vara exakt. |
+| `offer` | Kampanjen bakom prissättningen just nu (pris, ordinarie pris, etikett, giltighetstid), null när ingen gäller. |
+| `effective` | Det lägsta man kan betala för var och en just nu, med medlemskort och flerköp inräknade. Visa det tillsammans med vad det kräver, eller kombinera fälten själv när det ska vara exakt. |
 | `previous` | Tidigare pris, i svaren från `/api/v3/deals`. |
 
 Tidsstämplarna följer en ändringslogg: `changed_at` är den läsning som senast
@@ -268,11 +268,13 @@ spec, a small dependency-free Python client and two examples.
   assortment with prices) or `offers_only` (campaign prices, no assortment;
   for Lidl, its national online selection of a few hundred products, mostly
   campaigns).
-- Price facts under `prices`: `regular` (what everyone pays, public campaigns
-  included), `member`, `multiprice` and `member_multiprice` (per-unit price
-  when buying `quantity`), `comparison` (unit price on the regular price),
-  `offer` (the active campaign), `effective` (the least price a card-carrying
-  shopper pays right now) and `previous` (on `/api/v3/deals`).
+- Price facts under `prices`: `regular` (what one costs today without a card;
+  during a campaign it can be the campaign's price, and `offer.normal_price`
+  then has the ordinary one), `member`, `multiprice` and `member_multiprice`
+  (per-unit price when buying `quantity`), `comparison` (unit price on the
+  regular price), `offer` (the active campaign), `effective` (the least one can
+  pay for each right now, with the chain's card and in multibuy: show it with
+  what it takes) and `previous` (on `/api/v3/deals`).
 - `changed_at` is the last reading that changed the product's price or pack
   size in the store, or found it back after an absence; `confirmed_at` is when
   the store was last checked. No change since `changed_at` means confirmed
