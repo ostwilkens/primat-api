@@ -50,10 +50,15 @@ ett uppehåll, och `confirmed_at` är när butiken senast kontrollerades. Ingen
 ändring sedan `changed_at` betyder bekräftat oförändrat, inte omätt. En
 kampanj som börjar eller slutar flyttar inte alltid `changed_at`: `offer` har
 den som gäller nu. I historiken
-står de dagar priset ändrades: ett datum som saknas betyder oförändrat,
-`price` och `member_price` null betyder att varan inte längre finns i butiken,
-och ett `member_price` utan `price` betyder att kedjan bara publicerar
-medlemspriset.
+står de dagar priset ändrades, och ett datum som saknas betyder oförändrat. Ett
+`member_price` utan `price` betyder att kedjan bara publicerar medlemspriset,
+och ett `effective` utan de andra två att bara kampanjens pris är känt, som för
+många varor i butiker utan e-handel. Är alla tre null finns inget känt pris från
+den dagen: varan har lämnat butiken, eller så är kampanjen slut.
+
+Längre tillbaka än 95 dagar saknar historiken kampanjer hos Coop och ICA: alla i
+butiker utan e-handel, och många i de övriga. Serien visar då varans pris utan
+kampanjen, eller null där bara kampanjen var känd.
 
 ## Nyckel
 
@@ -260,8 +265,10 @@ Frågor: [kontakt@primat.nu](mailto:kontakt@primat.nu).
 The Primat API serves daily per-store Swedish grocery prices from ICA, Coop,
 Willys, Hemköp, Lidl and City Gross: regular, member, multibuy and campaign
 prices, GTIN/EAN-keyed. The API also has price history since December 2025,
-on the Byrå plan. This is Primat's own repository for the API: the OpenAPI
-spec, a small dependency-free Python client and two examples.
+on the Byrå plan. Further back than 95 days the history lacks campaigns at Coop
+and ICA: all of them at stores without e-commerce, many at the others. This is
+Primat's own repository for the API: the OpenAPI spec, a small dependency-free
+Python client and two examples.
 
 - [primat.nu/press](https://primat.nu/press) lists 2 758 stores with current
   prices (23 December 2026). Each store has a coverage tier: `full` (complete

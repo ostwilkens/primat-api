@@ -225,7 +225,8 @@
           },
           "amount": {
             "type": "number",
-            "nullable": true
+            "nullable": true,
+            "description": "What the comparison price counts, in unit: the size of the pack, and for what is mixed with water before it is used (squash, stock, gruel powder) what the pack makes. A 950 ml bottle of squash that makes 7.6 litres has amount 7600, unit ml and package \"950 ml\"."
           },
           "unit": {
             "type": "string",
@@ -233,7 +234,8 @@
           },
           "package": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "The pack itself in words, to show beside the product: \"950 ml\", \"1.5kg\", \"6 st\". null when the chain states no size, or states only what the pack makes."
           },
           "sold_by_weight": {
             "type": "boolean",
@@ -321,11 +323,16 @@
           "amount": {
             "type": "number",
             "nullable": true,
-            "description": "The pack's size in unit, as in Product."
+            "description": "What the comparison price counts, in unit, as in Product."
           },
           "unit": {
             "type": "string",
             "nullable": true
+          },
+          "package": {
+            "type": "string",
+            "nullable": true,
+            "description": "The pack itself in words, as in Product."
           },
           "sold_by_weight": {
             "type": "boolean",
@@ -552,7 +559,7 @@
       },
       "HistoryPoint": {
         "type": "object",
-        "description": "One price CHANGE day. Absence of a date means confirmed unchanged; price and member_price null means delisted from the store; member_price alone means only the members' price is published. A store that closes its e-commerce delists that day what its price list carried; after that its series follows only its offers feed, as an offers_only store's does.",
+        "description": "One price CHANGE day. Absence of a date means confirmed unchanged; further back than 95 days some campaigns are missing, see effective. member_price alone means only the members' price is published, and effective alone that only a campaign's price is known, as for many products at stores without e-commerce. All three null means no known price from that day: the product is delisted from the store, or its campaign is over. A store that closes its e-commerce delists that day what its price list carried; after that its series follows only its offers feed, as an offers_only store's does.",
         "properties": {
           "date": {
             "type": "string",
@@ -568,7 +575,8 @@
           },
           "effective": {
             "type": "number",
-            "nullable": true
+            "nullable": true,
+            "description": "The lowest price of the day, campaigns included. Further back than 95 days campaigns at Coop and ICA are missing: all of them at stores without e-commerce, many at the others. The series then shows the shelf price, or null where only the campaign was known."
           }
         }
       },
@@ -1363,7 +1371,7 @@
           "history"
         ],
         "summary": "Daily price-change history for one product at one store.",
-        "description": "The Byrå plan: full history since December 2025, generation-pinned. Deep reads are pinned to a committed history generation and time-budgeted (504 history_timeout on overruns).",
+        "description": "The Byrå plan: full history since December 2025, generation-pinned. Further back than 95 days campaigns at Coop and ICA are missing: all of them at stores without e-commerce, many at the others. Deep reads are pinned to a committed history generation and time-budgeted (504 history_timeout on overruns).",
         "parameters": [
           {
             "name": "chain",
