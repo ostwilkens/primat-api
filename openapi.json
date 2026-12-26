@@ -3,7 +3,7 @@
   "info": {
     "title": "Primat API",
     "version": "3.0",
-    "description": "Daily per-store Swedish grocery prices: ICA, Coop, Willys, Hemköp, Lidl, City Gross. The assortment prices are each store's prices in its e-commerce (its online shop), and the offers apply in the store, except those whose offer label says they apply online only (\"Gäller endast online\": offer_label on /prices rows, prices.offer.label elsewhere); for stores without e-commerce (tier offers_only), part of the assortment, mostly offers. v3 is the agent-first surface: v2's price-fact semantics (regular, member, per-unit multibuy, campaign; changed_at/confirmed_at change-log semantics; gtin) plus a place->store resolver, keyset cursor pages over full store catalogs, bounded batch lookup, generation-pinned deep price history, an instant no-email signup and publishable keys for client-side apps.\n\nChange-log semantics: changed_at is the last reading that CHANGED the product's price or pack size in the store, or found it back after an absence; confirmed_at is when the store was last checked. No change since changed_at means CONFIRMED UNCHANGED, not unmeasured. A campaign that starts or ends does not always move changed_at: prices.offer has the one that runs now.\n\nSignup ladder: POST /api/v3/signup (instant provisional secret key, 7-day TTL, tight shared quota) -> POST /api/v3/confirm/request + the owner presses Bekräfta on the page the mailed link opens -> free tier (Gratis: 2,000 rows/day) -> Basic (100,000 rows/day; starts with a 30-day free trial, card required, then 249 SEK/month ex VAT, cancel anytime) -> Plus (300,000 rows/day, 799 SEK/month ex VAT) and larger plans at https://primat.nu/data. A row is one product at one store in an answer (a search without stores= has one row per product and chain); store lookups cost none, and limit= sets how many rows an answer has at most. A plan covers the keys its owner has confirmed or created logged in: a provisional key on an account with a plan becomes one of them when the owner presses Aktivera on it at https://primat.nu/konto.\n\nAttribution (gratisnivån): visa ”Prisdata från primat.nu” med länk till https://primat.nu där datat visas. Every data response carries the credit in its `attribution` field. Redistribution of the data as a dataset (mirrors, dumps, price-data APIs) is not permitted on any plan — build products, don't resell the data. A synced database is for your own use, and yours to keep if you cancel. Full villkor: https://primat.nu/villkor.\n\nPrimat är under utveckling. Strukturen, datat och prismodellen kan komma att ändras. Om ändringar sker så ser vi till att meddela användare via epost.",
+    "description": "Daily per-store Swedish grocery prices: ICA, Coop, Willys, Hemköp, Lidl, City Gross. The assortment prices are each store's prices in its e-commerce (its online shop), and the offers apply in the store, except those whose offer label says they apply online only (\"Gäller endast online\": offer_label on /prices rows, prices.offer.label elsewhere); for stores without e-commerce (tier offers_only), part of the assortment, mostly offers. v3 is the agent-first surface: v2's price-fact semantics (regular, member, per-unit multibuy, campaign; changed_at/confirmed_at change-log semantics; gtin) plus a place->store resolver, keyset cursor pages over full store catalogs, bounded batch lookup, generation-pinned deep price history, an instant no-email signup and publishable keys for client-side apps.\n\nChange-log semantics: changed_at is the last reading that CHANGED the product's price or pack size in the store, or found it back after an absence; confirmed_at is when the store was last checked. No change since changed_at means CONFIRMED UNCHANGED, not unmeasured. A campaign that starts or ends does not always move changed_at: prices.offer has the one that runs now.\n\nSignup ladder: POST /api/v3/signup (instant provisional secret key, 7-day TTL, tight shared quota) -> POST /api/v3/confirm/request + the owner presses Bekräfta on the page the mailed link opens -> free tier (Gratis: 2,000 rows/day) -> Basic (100,000 rows/day; starts with a 30-day free trial, card required, then 249 SEK/month ex VAT, cancel anytime) -> Plus (300,000 rows/day, 799 SEK/month ex VAT) and larger plans at https://primat.nu/data. A row is one product at one store in an answer (a search without stores= has one row per product and chain); a row without a price (effective_price null: the store has none for the product now) does not count, store lookups cost none, and limit= sets how many rows an answer has at most. A plan covers the keys its owner has confirmed or created logged in: a provisional key on an account with a plan becomes one of them when the owner presses Aktivera on it at https://primat.nu/konto.\n\nAttribution (gratisnivån): visa ”Prisdata från primat.nu” med länk till https://primat.nu där datat visas. Every data response carries the credit in its `attribution` field. Redistribution of the data as a dataset (mirrors, dumps, price-data APIs) is not permitted on any plan — build products, don't resell the data. A synced database is for your own use, and yours to keep if you cancel. Full villkor: https://primat.nu/villkor.\n\nPrimat är under utveckling. Strukturen, datat och prismodellen kan komma att ändras. Om ändringar sker så ser vi till att meddela användare via epost.",
     "contact": {
       "email": "kontakt@primat.nu"
     }
@@ -44,7 +44,7 @@
       "stores": {
         "name": "stores",
         "in": "query",
-        "description": "Store scope: comma-separated chain:store_id pairs, e.g. stores=willys:2103,citygross:3204 (max 15). Find ids via /api/v3/stores/resolve. A store's second_number (/api/v3/stores) answers too: the rows carry the store's store_id, and the answer says which number was read as which in second_numbers, e.g. {\"coop:133100\": \"coop:133111\"}.",
+        "description": "Store scope: comma-separated chain:store_id pairs, e.g. stores=willys:2103,citygross:3204 (max 15). stores sent once for each store, or as stores[], is read as the same list. store=, store_id= or store_ids= without it is refused with 400. Find ids via /api/v3/stores/resolve. A store's second_number (/api/v3/stores) answers too: the rows carry the store's store_id, and the answer says which number was read as which in second_numbers, e.g. {\"coop:133100\": \"coop:133111\"}.",
         "schema": {
           "type": "string"
         }
@@ -69,7 +69,7 @@
             "properties": {
               "code": {
                 "type": "string",
-                "description": "Machine code, e.g. invalid_api_key, rate_limited, daily_row_budget_exceeded, query_required, bad_request, not_found, product_not_found, place_not_found, upgrade_required, trial_required, tryout_expired, tryout_used, origin_not_allowed, read_only_key, email_in_use, invalid_email, signup_limit_reached, history_timeout, body_too_large, busy, service_unavailable, secret_key_required, feed_not_ready, snapshot_gone, delta_gone."
+                "description": "Machine code, e.g. invalid_api_key, rate_limited, daily_row_budget_exceeded, query_required, bad_request, not_found, product_not_found, place_not_found, upgrade_required, trial_required, tryout_expired, tryout_used, origin_not_allowed, publishable_not_included, read_only_key, email_in_use, invalid_email, email_unavailable, signup_limit_reached, history_timeout, body_too_large, method_not_allowed, busy, service_unavailable, secret_key_required, feed_not_ready, snapshot_gone, delta_gone."
               },
               "message": {
                 "type": "string",
@@ -83,6 +83,33 @@
               "trial_url": {
                 "type": "string",
                 "description": "On a quota error, where the account's owner starts the free Basic trial. Present when this answer knows that the account may start it: its absence says nothing about the account."
+              },
+              "rows_per_day": {
+                "type": "integer",
+                "description": "On daily_row_budget_exceeded: how many the day has."
+              },
+              "limit_per_minute": {
+                "type": "integer",
+                "description": "On rate_limited: the plan's calls a minute."
+              },
+              "upgrade": {
+                "type": "string",
+                "description": "On upgrade_required, where the plans that have it are described."
+              },
+              "docs": {
+                "type": "string",
+                "description": "Where to read about the call that was refused."
+              },
+              "allowed_origins": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "On origin_not_allowed: the addresses a publishable key answers for."
+              },
+              "example": {
+                "type": "string",
+                "description": "On a GET to /api/v3/signup: the call to make."
               }
             },
             "required": [
@@ -98,6 +125,15 @@
       "Prices": {
         "type": "object",
         "description": "Price FACTS. regular: what one costs today without a card. During a campaign it can be the campaign's price: the ordinary price is offer.normal_price while there is an offer, and regular when there is none. member: only set while a member price runs. multiprice/member_multiprice: PER-UNIT price when buying `quantity` (7 with quantity 5 = '5 for 35 kr'). comparison: unit price per kg/l/st computed on the REGULAR price. offer: the active campaign behind the current pricing, null when none. effective: least price a card-carrying shopper pays right now (a convenience fold; combine the facts yourself for anything serious). previous: on /deals results.",
+        "required": [
+          "regular",
+          "member",
+          "multiprice",
+          "member_multiprice",
+          "comparison",
+          "offer",
+          "effective"
+        ],
         "properties": {
           "regular": {
             "type": "number",
@@ -109,6 +145,10 @@
           },
           "multiprice": {
             "type": "object",
+            "required": [
+              "price",
+              "quantity"
+            ],
             "properties": {
               "price": {
                 "type": "number",
@@ -122,6 +162,10 @@
           },
           "member_multiprice": {
             "type": "object",
+            "required": [
+              "price",
+              "quantity"
+            ],
             "properties": {
               "price": {
                 "type": "number",
@@ -136,6 +180,10 @@
           "comparison": {
             "type": "object",
             "nullable": true,
+            "required": [
+              "price",
+              "unit"
+            ],
             "properties": {
               "price": {
                 "type": "number"
@@ -154,6 +202,13 @@
           "offer": {
             "type": "object",
             "nullable": true,
+            "required": [
+              "price",
+              "normal_price",
+              "label",
+              "valid_from",
+              "valid_until"
+            ],
             "properties": {
               "price": {
                 "type": "number",
@@ -192,6 +247,24 @@
       },
       "Product": {
         "type": "object",
+        "required": [
+          "chain",
+          "store_id",
+          "product_id",
+          "name",
+          "brand",
+          "category",
+          "amount",
+          "unit",
+          "package",
+          "sold_by_weight",
+          "available",
+          "gtin",
+          "prices",
+          "changed_at",
+          "confirmed_at",
+          "urls"
+        ],
         "properties": {
           "chain": {
             "type": "string",
@@ -265,6 +338,11 @@
           },
           "urls": {
             "type": "object",
+            "required": [
+              "primat",
+              "source",
+              "primat_store"
+            ],
             "properties": {
               "primat": {
                 "type": "string",
@@ -294,6 +372,30 @@
       "PriceRow": {
         "type": "object",
         "description": "The flat catalog-page row (/api/v3/prices): one product at one store, price facts inline.",
+        "required": [
+          "chain",
+          "store_id",
+          "product_id",
+          "name",
+          "brand",
+          "category",
+          "gtin",
+          "amount",
+          "unit",
+          "sold_by_weight",
+          "changed_at",
+          "price",
+          "member_price",
+          "multi_price",
+          "multi_count",
+          "member_multi_price",
+          "member_multi_count",
+          "effective_price",
+          "offer_price",
+          "offer_normal_price",
+          "offer_label",
+          "offer_valid_until"
+        ],
         "properties": {
           "chain": {
             "type": "string"
@@ -408,6 +510,19 @@
       },
       "Store": {
         "type": "object",
+        "required": [
+          "chain",
+          "store_id",
+          "second_number",
+          "name",
+          "address",
+          "postcode",
+          "city",
+          "coordinates",
+          "available",
+          "tier",
+          "confirmed_at"
+        ],
         "properties": {
           "chain": {
             "type": "string"
@@ -437,6 +552,10 @@
           },
           "coordinates": {
             "type": "object",
+            "required": [
+              "latitude",
+              "longitude"
+            ],
             "properties": {
               "latitude": {
                 "type": "number",
@@ -472,12 +591,28 @@
       "ResolveResult": {
         "type": "object",
         "description": "The site's own place -> store-set model: the nearest stores with their distance, and the default selection the consumer site would pick, one store per chain: the nearest with a full catalog, or the chain's nearest offers_only store where it has none in range. selection_rule in the answer states the whole rule.",
+        "required": [
+          "query",
+          "place",
+          "default_selection",
+          "stores",
+          "selection_rule",
+          "coverage_tiers",
+          "attribution"
+        ],
         "properties": {
           "query": {
             "type": "object"
           },
           "place": {
             "type": "object",
+            "required": [
+              "label",
+              "locality",
+              "postal_code",
+              "latitude",
+              "longitude"
+            ],
             "properties": {
               "label": {
                 "type": "string"
@@ -509,6 +644,16 @@
             "type": "array",
             "items": {
               "type": "object",
+              "required": [
+                "chain",
+                "store_id",
+                "key",
+                "name",
+                "city",
+                "km",
+                "tier",
+                "selected"
+              ],
               "properties": {
                 "chain": {
                   "type": "string"
@@ -554,12 +699,32 @@
           "note": {
             "type": "string",
             "description": "Only beside rows_left_today: the same in a sentence."
+          },
+          "selection_rule": {
+            "type": "string",
+            "description": "How default_selection is chosen."
+          },
+          "coverage_tiers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "What each tier means."
+          },
+          "attribution": {
+            "$ref": "#/components/schemas/Attribution"
           }
         }
       },
       "HistoryPoint": {
         "type": "object",
         "description": "One price CHANGE day. Absence of a date means confirmed unchanged; further back than 95 days some campaigns are missing, see effective. member_price alone means only the members' price is published, and effective alone that only a campaign's price is known, as for many products at stores without e-commerce. All three null means no known price from that day: the product is delisted from the store, or its campaign is over. A store that closes its e-commerce delists that day what its price list carried; after that its series follows only its offers feed, as an offers_only store's does.",
+        "required": [
+          "date",
+          "price",
+          "member_price",
+          "effective"
+        ],
         "properties": {
           "date": {
             "type": "string",
@@ -582,11 +747,25 @@
       },
       "HistoryResult": {
         "type": "object",
+        "required": [
+          "series",
+          "count",
+          "depth",
+          "history_generation",
+          "attribution",
+          "semantics"
+        ],
         "properties": {
           "series": {
             "type": "array",
             "items": {
               "type": "object",
+              "required": [
+                "chain",
+                "store_id",
+                "product_id",
+                "points"
+              ],
               "properties": {
                 "chain": {
                   "type": "string"
@@ -624,6 +803,19 @@
           },
           "gtin": {
             "type": "string"
+          },
+          "attribution": {
+            "$ref": "#/components/schemas/Attribution"
+          },
+          "semantics": {
+            "type": "string",
+            "description": "How the points are read, in words."
+          },
+          "second_numbers": {
+            "$ref": "#/components/schemas/SecondNumbers"
+          },
+          "unknown_stores": {
+            "$ref": "#/components/schemas/UnknownStores"
           }
         }
       },
@@ -653,6 +845,280 @@
         "example": [
           "ica:1003417"
         ]
+      },
+      "Attribution": {
+        "type": "object",
+        "description": "The credit to show where the prices are shown.",
+        "required": [
+          "text",
+          "url"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "SyncPrice": {
+        "type": "object",
+        "required": [
+          "op",
+          "chain",
+          "store_id",
+          "product_id",
+          "price",
+          "member_price",
+          "multi_price",
+          "multi_count",
+          "member_multi_price",
+          "member_multi_count",
+          "comparison_price",
+          "comparison_unit",
+          "effective_price",
+          "base_effective",
+          "offer_price",
+          "offer_label",
+          "offer_valid_from",
+          "offer_valid_until",
+          "available",
+          "changed_at"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "upsert",
+              "delete"
+            ]
+          },
+          "chain": {
+            "type": "string"
+          },
+          "store_id": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "nullable": true
+          },
+          "member_price": {
+            "type": "number",
+            "nullable": true
+          },
+          "multi_price": {
+            "type": "number",
+            "nullable": true
+          },
+          "multi_count": {
+            "type": "integer",
+            "nullable": true
+          },
+          "member_multi_price": {
+            "type": "number",
+            "nullable": true
+          },
+          "member_multi_count": {
+            "type": "integer",
+            "nullable": true
+          },
+          "comparison_price": {
+            "type": "number",
+            "nullable": true
+          },
+          "comparison_unit": {
+            "type": "string",
+            "nullable": true
+          },
+          "effective_price": {
+            "type": "number",
+            "nullable": true
+          },
+          "base_effective": {
+            "type": "number",
+            "nullable": true
+          },
+          "offer_price": {
+            "type": "number",
+            "nullable": true
+          },
+          "offer_label": {
+            "type": "string",
+            "nullable": true
+          },
+          "offer_valid_from": {
+            "type": "string",
+            "nullable": true
+          },
+          "offer_valid_until": {
+            "type": "string",
+            "nullable": true
+          },
+          "available": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "changed_at": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "SyncProduct": {
+        "type": "object",
+        "required": [
+          "op",
+          "chain",
+          "product_id",
+          "gtin",
+          "name",
+          "full_name",
+          "brand",
+          "category",
+          "amount",
+          "unit",
+          "package",
+          "sold_by_weight",
+          "url",
+          "image_url"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "upsert",
+              "delete"
+            ]
+          },
+          "chain": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string"
+          },
+          "gtin": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "full_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "brand": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "nullable": true
+          },
+          "package": {
+            "type": "string",
+            "nullable": true
+          },
+          "sold_by_weight": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "image_url": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "SyncStore": {
+        "type": "object",
+        "required": [
+          "op",
+          "chain",
+          "store_id",
+          "name",
+          "address",
+          "postcode",
+          "city",
+          "lat",
+          "lon",
+          "url",
+          "tier",
+          "available",
+          "confirmed_at"
+        ],
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "upsert",
+              "delete"
+            ]
+          },
+          "chain": {
+            "type": "string"
+          },
+          "store_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "postcode": {
+            "type": "string",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "lat": {
+            "type": "number",
+            "nullable": true
+          },
+          "lon": {
+            "type": "number",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "tier": {
+            "type": "string",
+            "nullable": true
+          },
+          "available": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "confirmed_at": {
+            "type": "string",
+            "nullable": true
+          }
+        }
       }
     },
     "responses": {
@@ -673,6 +1139,56 @@
             }
           }
         }
+      },
+      "BadRequest": {
+        "description": "bad_request, or a more exact code: a parameter that is missing or wrong. The message says which",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NoKey": {
+        "description": "invalid_api_key: no key, an unknown one, or one that has ended",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "FeedRefused": {
+        "description": "upgrade_required: your plan has no change feed, or the key is not confirmed yet. secret_key_required, origin_not_allowed or publishable_not_included: the key is a publishable one, and the feed takes a secret one",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "FeedGone": {
+        "description": "delta_gone or snapshot_gone: we no longer have the file, so start over from the snapshot. not_found: no such table",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "FeedNotReady": {
+        "description": "feed_not_ready: the feed is being published. Ask again in a few minutes",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
       }
     }
   },
@@ -684,6 +1200,7 @@
   "paths": {
     "/api/v3": {
       "get": {
+        "operationId": "getApi",
         "tags": [
           "discover"
         ],
@@ -691,32 +1208,159 @@
         "security": [],
         "responses": {
           "200": {
-            "description": "service, docs, authentication, endpoints[]"
+            "description": "service, docs, authentication, endpoints[]",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "version",
+                    "notice",
+                    "attribution",
+                    "description",
+                    "spec",
+                    "docs",
+                    "terms",
+                    "authentication",
+                    "endpoints"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "notice": {
+                      "type": "string"
+                    },
+                    "attribution": {
+                      "type": "object",
+                      "required": [
+                        "text",
+                        "url"
+                      ],
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "required": {
+                          "type": "string",
+                          "description": "When the credit has to be shown."
+                        }
+                      }
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "spec": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    },
+                    "terms": {
+                      "type": "string"
+                    },
+                    "authentication": {
+                      "type": "object",
+                      "required": [
+                        "headers",
+                        "key_types",
+                        "signup"
+                      ],
+                      "properties": {
+                        "headers": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "key_types": {
+                          "type": "object",
+                          "required": [
+                            "secret",
+                            "publishable"
+                          ],
+                          "properties": {
+                            "secret": {
+                              "type": "string"
+                            },
+                            "publishable": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "signup": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "endpoints": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "method",
+                          "path",
+                          "description"
+                        ],
+                        "properties": {
+                          "method": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/v3/openapi.json": {
       "get": {
+        "operationId": "getContract",
         "tags": [
           "discover"
         ],
-        "summary": "This document.",
+        "summary": "The contract as a file (OpenAPI 3.0): every call, parameter and field.",
         "security": [],
         "responses": {
           "200": {
-            "description": "The OpenAPI 3.0 document."
+            "description": "The OpenAPI 3.0 document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/v3/signup": {
       "post": {
+        "operationId": "signUp",
         "tags": [
           "account"
         ],
         "summary": "Instant self-serve signup: a provisional secret key, no email round-trip.",
-        "description": "Body: {\"email\": \"you@example.com\", \"agent\": \"<the agent or tool signing up, optional>\"}. Returns 201 with the key (shown once). The key is provisional: 7-day TTL, 60 req/min, 2,000 rows/day plus a shared global pool for all unconfirmed keys. Upgrade via /api/v3/confirm/request. 409 if the address already has an established account.",
+        "description": "Body: {\"email\": \"you@example.com\", \"agent\": \"<the agent or tool signing up, optional>\"}. Returns 201 with the key (shown once). The key is provisional: 7-day TTL, 60 req/min, 2,000 rows/day plus a shared global pool for all unconfirmed keys. Upgrade via /api/v3/confirm/request. A key made with an address ends the unconfirmed one made with it before. With an example's address (you@example.com) nobody can confirm the key: it ends after 7 days, or when somebody else signs up with that address. 409 if the address already has an established account.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -745,7 +1389,105 @@
         },
         "responses": {
           "201": {
-            "description": "api_key, key{}, quota{}, plans{}, confirm{}"
+            "description": "api_key, key{}, quota{}, plans{}, confirm{}",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "api_key",
+                    "note",
+                    "key",
+                    "quota"
+                  ],
+                  "properties": {
+                    "api_key": {
+                      "type": "string",
+                      "description": "The key. It is in this answer and nowhere else: save it."
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "key": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "kind",
+                        "preview",
+                        "provisional",
+                        "expires_at"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "secret"
+                          ]
+                        },
+                        "preview": {
+                          "type": "string"
+                        },
+                        "provisional": {
+                          "type": "boolean"
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When the key stops, unless its owner has confirmed it."
+                        }
+                      }
+                    },
+                    "quota": {
+                      "type": "object",
+                      "required": [
+                        "rate_limit_per_minute",
+                        "rows_per_day",
+                        "max_rows_per_call",
+                        "shared_daily_pool_rows"
+                      ],
+                      "properties": {
+                        "rate_limit_per_minute": {
+                          "type": "integer"
+                        },
+                        "rows_per_day": {
+                          "type": "integer"
+                        },
+                        "max_rows_per_call": {
+                          "type": "integer"
+                        },
+                        "shared_daily_pool_rows": {
+                          "type": "integer",
+                          "description": "What all unconfirmed keys have together."
+                        }
+                      }
+                    },
+                    "plans": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "confirm": {
+                      "type": "object",
+                      "required": [
+                        "how"
+                      ],
+                      "properties": {
+                        "how": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "409": {
             "description": "email_in_use",
@@ -762,6 +1504,7 @@
     },
     "/api/v3/confirm/request": {
       "post": {
+        "operationId": "requestConfirmation",
         "tags": [
           "account"
         ],
@@ -769,7 +1512,33 @@
         "description": "Authenticate with the provisional key. 3 mails per address, in all. The mailed link is valid 24h and opens a page where the owner presses Bekräfta; that clears the TTL and moves the key to free-tier quotas (60/min, 2,000 rows/day). On an account that holds a plan the mail carries no such link: it asks the owner to log in at https://primat.nu/konto and press Aktivera on the key, which then runs on the plan.",
         "responses": {
           "200": {
-            "description": "status, message"
+            "description": "status, message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "message"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "sent",
+                        "already_confirmed"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "description": "no key, or an unknown one",
@@ -806,14 +1575,232 @@
     },
     "/api/v3/me": {
       "get": {
+        "operationId": "getMe",
         "tags": [
           "account"
         ],
         "summary": "Account, plan limits (from the entitlement matrix) and usage today for the presented key.",
-        "description": "A publishable key (primat_pk_) gets the plan and the usage; user.id and user.email are null, since the key sits in a public page. Its plan.rows_per_day is the most the key is served in a day: the account's daily budget, and at most 1,000,000 rows a day through the account's publishable keys on any plan. Its plan.rows_returned_today is the count that limit is held against: the account's rows today, or on a plan without a daily budget the rows the account's publishable keys served today. plan.rows_left_today is what is left of the day (null on a plan without a daily budget), and plan.resets_at when the count starts again. plan.status is the state of the account's subscription, in Stripe's words: \"trialing\" (the free trial), \"active\", \"past_due\" (the latest payment did not go through; the owner changes the card at https://primat.nu/konto), or once it has ended \"canceled\" or another of Stripe's statuses. A plan given by hand is \"granted\" (\"active\" where the account has had a subscription before), and an account with neither a plan nor a subscription, now or before, gets null, as does one whose given plan has ended. plan.current_period_end is when the trial, the paid period or the granted plan ends (UTC), and plan.cancel_at when a cancelled subscription ends (null while no cancellation is recorded); both are null once the subscription has ended. A publishable key, and a key its account's owner has not confirmed, gets null in all three. On a subscription paid by the year plan.sek_per_year_ex_vat is its price, charged again at plan.current_period_end unless the subscription is cancelled; the field is left out everywhere else. trial_offer is the free Basic trial (plan, days, rows_per_day, rate_limit_per_minute, card_required, sek_per_month_ex_vat_after, url, note) while the account may still start it, else null (always null for a publishable key): it is an offer, never the state of a trial that runs. api_key.expires_at is when a key that its owner has not confirmed stops working (null for a key that lasts).",
+        "description": "A publishable key (primat_pk_) gets the plan and the usage; user.id and user.email are null, since the key sits in a public page. Its plan.rows_per_day is the most the key is served in a day: the account's daily budget, and at most 1,000,000 rows a day through the account's publishable keys on any plan. Its plan.rows_returned_today is the count that limit is held against: the account's rows today, or on a plan without a daily budget the rows the account's publishable keys served today. plan.rows_left_today is what is left of the day (null on a plan without a daily budget), and plan.resets_at when the count starts again. From 85 % of the day's rows plan.note says which plan has more; before that there is no such field. plan.status is the state of the account's subscription, in Stripe's words: \"trialing\" (the free trial), \"active\", \"past_due\" (the latest payment did not go through; the owner changes the card at https://primat.nu/konto), or once it has ended \"canceled\" or another of Stripe's statuses. A plan given by hand is \"granted\" (\"active\" where the account has had a subscription before), and an account with neither a plan nor a subscription, now or before, gets null, as does one whose given plan has ended. plan.current_period_end is when the trial, the paid period or the granted plan ends (UTC), and plan.cancel_at when a cancelled subscription ends (null while no cancellation is recorded); both are null once the subscription has ended. A publishable key, and a key its account's owner has not confirmed, gets null in all three. On a subscription paid by the year plan.sek_per_year_ex_vat is its price, charged again at plan.current_period_end unless the subscription is cancelled; the field is left out everywhere else. trial_offer is the free Basic trial (plan, days, rows_per_day, rate_limit_per_minute, card_required, sek_per_month_ex_vat_after, url, note) while the account may still start it, else null (always null for a publishable key): it is an offer, never the state of a trial that runs. api_key.expires_at is when a key that its owner has not confirmed stops working (null for a key that lasts).",
         "responses": {
           "200": {
-            "description": "user{}, api_key{}, plan{}, upgrade, trial_offer{} or null"
+            "description": "user{}, api_key{}, plan{}, upgrade, trial_offer{} or null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "user",
+                    "plan",
+                    "api_key",
+                    "upgrade",
+                    "trial_offer"
+                  ],
+                  "properties": {
+                    "user": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "email"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "email": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    },
+                    "plan": {
+                      "type": "object",
+                      "required": [
+                        "tier",
+                        "enforced_as",
+                        "status",
+                        "current_period_end",
+                        "cancel_at",
+                        "rate_limit_per_minute",
+                        "burst_per_minute",
+                        "rows_per_day",
+                        "max_rows_per_call",
+                        "history",
+                        "image_urls",
+                        "batch",
+                        "sync_feed",
+                        "rows_returned_today",
+                        "rows_left_today",
+                        "resets_at"
+                      ],
+                      "properties": {
+                        "tier": {
+                          "type": "string",
+                          "description": "The account's plan: free, app (Basic), plus, synk (Pro) or byra."
+                        },
+                        "enforced_as": {
+                          "type": "string",
+                          "description": "What this key gets: the plan, or provisional for a key its owner has not confirmed."
+                        },
+                        "status": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "current_period_end": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time"
+                        },
+                        "cancel_at": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time"
+                        },
+                        "rate_limit_per_minute": {
+                          "type": "integer"
+                        },
+                        "burst_per_minute": {
+                          "type": "integer"
+                        },
+                        "rows_per_day": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "max_rows_per_call": {
+                          "type": "integer"
+                        },
+                        "history": {
+                          "type": "string"
+                        },
+                        "image_urls": {
+                          "type": "boolean"
+                        },
+                        "batch": {
+                          "type": "boolean"
+                        },
+                        "sync_feed": {
+                          "type": "boolean",
+                          "description": "The plan has the change feed."
+                        },
+                        "rows_returned_today": {
+                          "type": "integer"
+                        },
+                        "rows_left_today": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "resets_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "note": {
+                          "type": "string",
+                          "description": "Only from 85 % of the day's rows."
+                        },
+                        "sek_per_year_ex_vat": {
+                          "type": "integer",
+                          "nullable": true
+                        }
+                      }
+                    },
+                    "api_key": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "kind",
+                        "provisional",
+                        "expires_at",
+                        "confirmed_at",
+                        "owner_approved",
+                        "origins"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "secret",
+                            "publishable"
+                          ]
+                        },
+                        "provisional": {
+                          "type": "boolean"
+                        },
+                        "expires_at": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time"
+                        },
+                        "confirmed_at": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time"
+                        },
+                        "owner_approved": {
+                          "type": "boolean"
+                        },
+                        "origins": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "note": {
+                          "type": "string",
+                          "description": "Only on a key that its account's plan has not reached: what the owner does."
+                        }
+                      }
+                    },
+                    "upgrade": {
+                      "type": "string",
+                      "description": "Where the account's owner chooses a plan."
+                    },
+                    "trial_offer": {
+                      "type": "object",
+                      "nullable": true,
+                      "required": [
+                        "plan",
+                        "days",
+                        "rows_per_day",
+                        "rate_limit_per_minute",
+                        "card_required",
+                        "sek_per_month_ex_vat_after",
+                        "url",
+                        "note"
+                      ],
+                      "properties": {
+                        "plan": {
+                          "type": "string"
+                        },
+                        "days": {
+                          "type": "integer"
+                        },
+                        "rows_per_day": {
+                          "type": "integer"
+                        },
+                        "rate_limit_per_minute": {
+                          "type": "integer"
+                        },
+                        "card_required": {
+                          "type": "boolean"
+                        },
+                        "sek_per_month_ex_vat_after": {
+                          "type": "integer"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "note": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "no key, or an unknown one",
@@ -833,6 +1820,7 @@
     },
     "/api/v3/stores": {
       "get": {
+        "operationId": "listStores",
         "tags": [
           "stores"
         ],
@@ -856,6 +1844,11 @@
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "data",
+                    "count",
+                    "attribution"
+                  ],
                   "properties": {
                     "data": {
                       "type": "array",
@@ -881,11 +1874,20 @@
                     "note": {
                       "type": "string",
                       "description": "Only beside rows_left_today: the same in a sentence."
+                    },
+                    "attribution": {
+                      "$ref": "#/components/schemas/Attribution"
                     }
                   }
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -895,6 +1897,7 @@
     },
     "/api/v3/stores/resolve": {
       "get": {
+        "operationId": "findStores",
         "tags": [
           "stores"
         ],
@@ -952,6 +1955,12 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
+          },
           "404": {
             "description": "place_not_found",
             "content": {
@@ -970,11 +1979,12 @@
     },
     "/api/v3/products": {
       "get": {
+        "operationId": "searchProducts",
         "tags": [
           "products"
         ],
         "summary": "Ranked product search.",
-        "description": "Best match first, ranked as in primat.nu's own search. With stores=: one row per store that has the product, in the order you name the stores, and a product's rows come together, over the chains too: the same barcode is the same product, whatever each chain calls it. Without: one row per product and chain, at the chain's cheapest store in the country. has_more says that more products match than the answer holds: raise limit= or add a word (q=smör normalsaltat). A search looks at the 400 best matches: where a word as common as q=mjölk has that many, has_more is true at any limit, and only a narrower search ends that. q takes a line as people write it: \"gul lök, finhackad\", \"krm svartpeppar\", \"2 dl grädde\". Words for how much, how it is cut, what it is for and what may be left out (\"gärna ekologisk\") can fall away, and one of two goods with \"eller\" between them; searched_for then says what the rows are for. Nothing else falls away: where no product has \"glutenfri\" as well, the answer is empty, and \"utan jordnötter\" finds only what is called so. It takes a barcode too. A size goes by the products' names: those called by it (\"10-pack korvbröd\") come first, or alone, and where none is, the answer has every size. A store that leaves the size out of its names is then missing: leave it out of q when any size will do, and read amount and unit. To follow products you have found, use /api/v3/batch; for a store's whole catalog, /api/v3/prices.",
+        "description": "Best match first, ranked as in primat.nu's own search, and then one product of every chain that has the goods before the rest, so that a short answer is not one chain's alone. That holds as far as limit= reaches, for each product brings a row for every store you name that has it. With stores=: one row per store that has the product (two where a chain sells the same barcode under two numbers), in the order you name the stores, and a product's rows come together, over the chains too: the same barcode is the same product, whatever each chain calls it. Without: one row per product and chain, at the chain's cheapest store in the country. has_more says that more products match than the answer holds: raise limit= or add a word (q=smör normalsaltat). A search looks at the 400 best matches: where a word as common as q=mjölk has that many, has_more is true at any limit, a chain can be missing without stores=, and only a narrower search ends that. q takes a line as people write it: \"gul lök, finhackad\", \"krm svartpeppar\", \"2 dl grädde\". Words for how much, how big, how it is cut, what it is for and what may be left out (\"gärna ekologisk\") can fall away, and one of two goods or kinds with \"eller\" between them (\"gul eller röd paprika\"); searched_for then says what the rows are for. Such a line is read for each chain by itself, since their names differ. Its answer begins with one product of every chain that has the goods, and what else the chains have of them comes after: for \"4 stora ägg\" the one called \"Stora ägg\" and the other chains' eggs. So a product's rows can stand in two places there, and some of them can be missing at a chain that has none of the goods. Nothing else falls away: where no product has \"glutenfri\" as well, the answer is empty, and \"utan jordnötter\" finds only what is called so. It takes a barcode too. With offers=1 the rows are only what the stores you name have on offer now: the week's offers on coffee in three stores, in one call and for about as many rows as there are offers. For a line with more in it than the goods, most of what only has the word in its name is left out, like egg noodles for \"4 stora ägg\". Some of it may be left, so read category in the row you take. A weight or a volume puts the packs of that size first (\"500 g nötfärs\") and other sizes after them, with the goods alone in searched_for. What the word means goes before the size: \"300 g mjöl\" begins with wheat flour in bags of two kilos, not with 300 g of almond flour. So read amount and unit in the row you take. How many there are in a pack goes by the products' names and the chain's own figure: those that hold as many (\"10-pack korvbröd\") come first, or alone, and where none does, the answer has every size. To follow products you have found, use /api/v3/batch; for a store's whole catalog, /api/v3/prices.",
         "parameters": [
           {
             "name": "q",
@@ -990,6 +2000,19 @@
           },
           {
             "$ref": "#/components/parameters/limit"
+          },
+          {
+            "name": "offers",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ],
+              "default": 0
+            },
+            "description": "1 = only the rows whose offer_price is set, member offers included: what the stores in stores= have on offer now. Needs stores=. The other rows are not counted, and an offer is found even where 400 products at the ordinary price match better."
           }
         ],
         "responses": {
@@ -999,6 +2022,13 @@
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "data",
+                    "count",
+                    "has_more",
+                    "query",
+                    "attribution"
+                  ],
                   "properties": {
                     "data": {
                       "type": "array",
@@ -1018,7 +2048,7 @@
                     },
                     "searched_for": {
                       "type": "string",
-                      "description": "Only when the rows are for fewer words than yours: \"gul lök\" for \"gul lök, finhackad\". What fell away says how much, how it is cut, what it is for or what you can do without, and never what somebody cannot eat.",
+                      "description": "Only when the rows are for fewer words than yours, \"gul lök\" for \"gul lök, finhackad\", or for another name of the same goods, \"zucchini\" for \"2 squash\". What fell away says how much, how big, how it is cut, what it is for or what you can do without, and never what somebody cannot eat. A chain whose names have more of your words is searched by more of them. After a weight or a volume it means that other sizes are among the rows.",
                       "example": "gul lök"
                     },
                     "second_numbers": {
@@ -1029,11 +2059,20 @@
                     },
                     "offers_only_stores": {
                       "$ref": "#/components/schemas/OffersOnlyStores"
+                    },
+                    "attribution": {
+                      "$ref": "#/components/schemas/Attribution"
                     }
                   }
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -1043,6 +2082,7 @@
     },
     "/api/v3/products/{chain}/{store_id}/{product_id}": {
       "get": {
+        "operationId": "getProduct",
         "tags": [
           "products"
         ],
@@ -1075,7 +2115,54 @@
         ],
         "responses": {
           "200": {
-            "description": "data: Product (+store_name)"
+            "description": "data: Product (+store_name)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "attribution"
+                  ],
+                  "properties": {
+                    "data": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Product"
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "store_name"
+                          ],
+                          "properties": {
+                            "store_name": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "attribution": {
+                      "$ref": "#/components/schemas/Attribution"
+                    },
+                    "second_numbers": {
+                      "$ref": "#/components/schemas/SecondNumbers"
+                    },
+                    "unknown_stores": {
+                      "$ref": "#/components/schemas/UnknownStores"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
           },
           "404": {
             "description": "product_not_found",
@@ -1095,6 +2182,7 @@
     },
     "/api/v3/prices": {
       "get": {
+        "operationId": "getPrices",
         "tags": [
           "products"
         ],
@@ -1148,6 +2236,13 @@
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "data",
+                    "count",
+                    "next_cursor",
+                    "bundle_id",
+                    "attribution"
+                  ],
                   "properties": {
                     "data": {
                       "type": "array",
@@ -1166,9 +2261,26 @@
                       "type": "string",
                       "description": "The build of our data that the rows come from. It changes when there are new prices: a call with limit=1 tells it for one row."
                     },
+                    "rows_in_all": {
+                      "type": "integer",
+                      "description": "On the first page (without cursor=): how many rows the walk over these stores counts in all. Rows without a price come too and are not among them. Not with offers=1."
+                    },
+                    "rows_left_today": {
+                      "type": "integer",
+                      "description": "On the first page, only when the day has no room for the whole walk: the rows left of the day after this page."
+                    },
+                    "resets_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "With rows_left_today: when the day's rows start again (UTC). The call that was refused goes on from there then."
+                    },
+                    "trial_url": {
+                      "type": "string",
+                      "description": "With rows_left_today, while the account can start the free trial: where its owner does."
+                    },
                     "note": {
                       "type": "string",
-                      "description": "On the first page (without cursor=), for stores with their whole range when a chain's prices for the day are still to come: by when they usually do, and that the ones here are from the day before. Also when a store has gone quiet, with not one price and nothing heard of it for two weeks: it may have closed."
+                      "description": "On the first page (without cursor=), when there is something to say: for stores with their whole range, that a chain's prices for the day are still to come, by when they usually do, and that the ones here are from the day before; that a store has gone quiet, with not one price and nothing heard of it for two weeks, and may have closed; with rows_left_today, the same in words and the plan that has more rows a day."
                     },
                     "second_numbers": {
                       "$ref": "#/components/schemas/SecondNumbers"
@@ -1178,11 +2290,20 @@
                     },
                     "offers_only_stores": {
                       "$ref": "#/components/schemas/OffersOnlyStores"
+                    },
+                    "attribution": {
+                      "$ref": "#/components/schemas/Attribution"
                     }
                   }
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -1192,6 +2313,7 @@
     },
     "/api/v3/deals": {
       "get": {
+        "operationId": "getPriceDrops",
         "tags": [
           "products"
         ],
@@ -1221,7 +2343,45 @@
         ],
         "responses": {
           "200": {
-            "description": "data[Product], count, unknown_stores (only when the call named one)"
+            "description": "data[Product], count, unknown_stores (only when the call named one)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "count",
+                    "attribution"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Product"
+                      }
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "attribution": {
+                      "$ref": "#/components/schemas/Attribution"
+                    },
+                    "second_numbers": {
+                      "$ref": "#/components/schemas/SecondNumbers"
+                    },
+                    "unknown_stores": {
+                      "$ref": "#/components/schemas/UnknownStores"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -1231,6 +2391,7 @@
     },
     "/api/v3/cheap": {
       "get": {
+        "operationId": "getCheapest",
         "tags": [
           "products"
         ],
@@ -1251,7 +2412,45 @@
         ],
         "responses": {
           "200": {
-            "description": "data[Product], count, unknown_stores (only when the call named one)"
+            "description": "data[Product], count, unknown_stores (only when the call named one)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "count",
+                    "attribution"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Product"
+                      }
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "attribution": {
+                      "$ref": "#/components/schemas/Attribution"
+                    },
+                    "second_numbers": {
+                      "$ref": "#/components/schemas/SecondNumbers"
+                    },
+                    "unknown_stores": {
+                      "$ref": "#/components/schemas/UnknownStores"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -1261,6 +2460,7 @@
     },
     "/api/v3/batch": {
       "post": {
+        "operationId": "getProducts",
         "tags": [
           "products"
         ],
@@ -1337,7 +2537,69 @@
         },
         "responses": {
           "200": {
-            "description": "data[{lookup, count, results[Product]}], count, and what there is to say of the call's stores: second_numbers, unknown_stores, offers_only_stores"
+            "description": "data[{lookup, count, results[Product]}], count, and what there is to say of the call's stores: note (as on the first page of /prices: which chains' prices for the day are still to come, and which stores have gone quiet), second_numbers, unknown_stores, offers_only_stores",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "count",
+                    "attribution"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "description": "One entry for each lookup, in the order they were sent.",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "lookup",
+                          "count",
+                          "results"
+                        ],
+                        "properties": {
+                          "lookup": {
+                            "type": "object",
+                            "description": "The lookup as it was sent."
+                          },
+                          "count": {
+                            "type": "integer"
+                          },
+                          "results": {
+                            "type": "array",
+                            "description": "One row for each store that has the product; empty when none has.",
+                            "items": {
+                              "$ref": "#/components/schemas/Product"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "count": {
+                      "type": "integer",
+                      "description": "The rows of all lookups."
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "Only when there is something to say of the prices' day: which chains' prices for today are still to come, and which stores have gone quiet."
+                    },
+                    "attribution": {
+                      "$ref": "#/components/schemas/Attribution"
+                    },
+                    "second_numbers": {
+                      "$ref": "#/components/schemas/SecondNumbers"
+                    },
+                    "unknown_stores": {
+                      "$ref": "#/components/schemas/UnknownStores"
+                    },
+                    "offers_only_stores": {
+                      "$ref": "#/components/schemas/OffersOnlyStores"
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "bad_request: the body's shape, or more rows than the key's plan has per call",
@@ -1348,6 +2610,9 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
           },
           "403": {
             "description": "upgrade_required",
@@ -1367,6 +2632,7 @@
     },
     "/api/v3/history/{chain}/{store_id}/{product_id}": {
       "get": {
+        "operationId": "getHistoryAtStore",
         "tags": [
           "history"
         ],
@@ -1409,6 +2675,12 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
+          },
           "403": {
             "description": "upgrade_required",
             "content": {
@@ -1427,6 +2699,7 @@
     },
     "/api/v3/history/{gtin}": {
       "get": {
+        "operationId": "getHistory",
         "tags": [
           "history"
         ],
@@ -1456,6 +2729,12 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
+          },
           "403": {
             "description": "upgrade_required",
             "content": {
@@ -1484,6 +2763,7 @@
     },
     "/api/v3/sync": {
       "get": {
+        "operationId": "getChanges",
         "tags": [
           "synk"
         ],
@@ -1491,7 +2771,285 @@
         "description": "Pro and Byrå; secret keys; counts no rows/day. since=SEQ lists the deltas after SEQ. When SEQ is older than the 7 days we keep, snapshot_required is true, message says so and seq is null: start over from the snapshot. wait=S long-polls up to 60 s for a new sequence number. Carries the table schema and keys.",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "seq",
+                    "published_at",
+                    "since",
+                    "snapshot_required",
+                    "deltas",
+                    "snapshot",
+                    "retention_days",
+                    "schema",
+                    "client",
+                    "docs"
+                  ],
+                  "properties": {
+                    "seq": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "published_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "since": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "snapshot_required": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "deltas": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "seq",
+                          "from_seq",
+                          "published_at",
+                          "counts",
+                          "files",
+                          "sql",
+                          "json"
+                        ],
+                        "properties": {
+                          "seq": {
+                            "type": "integer"
+                          },
+                          "from_seq": {
+                            "type": "integer"
+                          },
+                          "published_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "counts": {
+                            "type": "object",
+                            "required": [
+                              "stores",
+                              "products",
+                              "prices"
+                            ],
+                            "properties": {
+                              "stores": {
+                                "type": "object",
+                                "required": [
+                                  "upserts",
+                                  "deletes"
+                                ],
+                                "properties": {
+                                  "upserts": {
+                                    "type": "integer"
+                                  },
+                                  "deletes": {
+                                    "type": "integer"
+                                  }
+                                }
+                              },
+                              "products": {
+                                "type": "object",
+                                "required": [
+                                  "upserts",
+                                  "deletes"
+                                ],
+                                "properties": {
+                                  "upserts": {
+                                    "type": "integer"
+                                  },
+                                  "deletes": {
+                                    "type": "integer"
+                                  }
+                                }
+                              },
+                              "prices": {
+                                "type": "object",
+                                "required": [
+                                  "upserts",
+                                  "deletes"
+                                ],
+                                "properties": {
+                                  "upserts": {
+                                    "type": "integer"
+                                  },
+                                  "deletes": {
+                                    "type": "integer"
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "files": {
+                            "type": "object",
+                            "required": [
+                              "stores",
+                              "products",
+                              "prices"
+                            ],
+                            "properties": {
+                              "stores": {
+                                "type": "string"
+                              },
+                              "products": {
+                                "type": "string"
+                              },
+                              "prices": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "sql": {
+                            "type": "string"
+                          },
+                          "json": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "snapshot": {
+                      "type": "string"
+                    },
+                    "retention_days": {
+                      "type": "integer"
+                    },
+                    "schema": {
+                      "type": "object",
+                      "required": [
+                        "version",
+                        "tables",
+                        "keys"
+                      ],
+                      "properties": {
+                        "version": {
+                          "type": "integer"
+                        },
+                        "tables": {
+                          "type": "object",
+                          "required": [
+                            "stores",
+                            "products",
+                            "prices"
+                          ],
+                          "properties": {
+                            "stores": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "type"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            },
+                            "products": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "type"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            },
+                            "prices": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "type"
+                                ],
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "keys": {
+                          "type": "object",
+                          "required": [
+                            "stores",
+                            "products",
+                            "prices"
+                          ],
+                          "properties": {
+                            "stores": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "products": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "prices": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "client": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/FeedRefused"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/FeedNotReady"
           }
         },
         "parameters": [
@@ -1520,6 +3078,7 @@
     },
     "/api/v3/sync/snapshot": {
       "get": {
+        "operationId": "getSnapshot",
         "tags": [
           "synk"
         ],
@@ -1527,13 +3086,101 @@
         "description": "202 with Retry-After while it is being prepared (a few minutes, first time), then 200 with the file paths and the seq to sync from.",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "seq",
+                    "files",
+                    "then"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ready"
+                      ]
+                    },
+                    "seq": {
+                      "type": "integer"
+                    },
+                    "files": {
+                      "type": "object",
+                      "required": [
+                        "stores",
+                        "products",
+                        "prices"
+                      ],
+                      "properties": {
+                        "stores": {
+                          "type": "string"
+                        },
+                        "products": {
+                          "type": "string"
+                        },
+                        "prices": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "then": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/FeedRefused"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/FeedNotReady"
+          },
+          "202": {
+            "description": "It is being prepared: ask again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "retry_after",
+                    "message"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "rendering"
+                      ]
+                    },
+                    "retry_after": {
+                      "type": "integer"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/v3/sync/snapshot/{seq}/{table}.parquet": {
       "get": {
+        "operationId": "getSnapshotTable",
         "tags": [
           "synk"
         ],
@@ -1541,7 +3188,30 @@
         "description": "The paths the snapshot response names.",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "The file.",
+            "content": {
+              "application/vnd.apache.parquet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/FeedRefused"
+          },
+          "404": {
+            "$ref": "#/components/responses/FeedGone"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
           }
         },
         "parameters": [
@@ -1573,6 +3243,7 @@
     },
     "/api/v3/sync/deltas/{seq}/{table}.parquet": {
       "get": {
+        "operationId": "getDeltaTable",
         "tags": [
           "synk"
         ],
@@ -1580,7 +3251,33 @@
         "description": "Rows with op = upsert (the whole new row) or delete (the key). Apply deltas in order: delete every key in the file, insert the upserts.",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "The file.",
+            "content": {
+              "application/vnd.apache.parquet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/FeedRefused"
+          },
+          "404": {
+            "$ref": "#/components/responses/FeedGone"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/FeedNotReady"
           }
         },
         "parameters": [
@@ -1612,6 +3309,7 @@
     },
     "/api/v3/sync/deltas/{seq}.sql": {
       "get": {
+        "operationId": "getDeltaSql",
         "tags": [
           "synk"
         ],
@@ -1619,7 +3317,33 @@
         "description": "Every statement checks that primat_sync.seq is the delta's from_seq, and the last moves it on: applied out of order or twice, a patch changes nothing. Rows change by delete and insert, so the tables need no key constraint.",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "The file.",
+            "content": {
+              "application/gzip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/FeedRefused"
+          },
+          "404": {
+            "$ref": "#/components/responses/FeedGone"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/FeedNotReady"
           }
         },
         "parameters": [
@@ -1652,6 +3376,7 @@
     },
     "/api/v3/sync/deltas/{seq}.json": {
       "get": {
+        "operationId": "getDeltaRows",
         "tags": [
           "synk"
         ],
@@ -1659,7 +3384,85 @@
         "description": "For a program without files of its own (Convex, Supabase, Cloudflare Workers). Rows ordered by key, next_cursor until the last page. Each row has op: upsert (the whole new row of that table) or delete (only the key). A price has no name in it: the goods are in the table products, by chain and product_id. The calls count towards your calls per minute, not your rows.",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "seq",
+                    "from_seq",
+                    "table",
+                    "data",
+                    "count",
+                    "next_cursor"
+                  ],
+                  "properties": {
+                    "seq": {
+                      "type": "integer"
+                    },
+                    "from_seq": {
+                      "type": "integer"
+                    },
+                    "table": {
+                      "type": "string",
+                      "enum": [
+                        "stores",
+                        "products",
+                        "prices"
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/SyncPrice"
+                          },
+                          {
+                            "$ref": "#/components/schemas/SyncProduct"
+                          },
+                          {
+                            "$ref": "#/components/schemas/SyncStore"
+                          }
+                        ]
+                      }
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "next_cursor": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "second_numbers": {
+                      "$ref": "#/components/schemas/SecondNumbers"
+                    },
+                    "unknown_stores": {
+                      "$ref": "#/components/schemas/UnknownStores"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NoKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/FeedRefused"
+          },
+          "404": {
+            "$ref": "#/components/responses/FeedGone"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/FeedNotReady"
           }
         },
         "parameters": [
