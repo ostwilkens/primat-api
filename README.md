@@ -385,3 +385,5 @@ Spec: [openapi.json](https://primat.nu/api/v3/openapi.json) ·
 Plans and prices: [primat.nu/data](https://primat.nu/data) ·
 Terms: [primat.nu/villkor](https://primat.nu/villkor) ·
 Contact: [kontakt@primat.nu](mailto:kontakt@primat.nu)
+
+More ways to get Swedish grocery prices, ours and others': [swedish-grocery-prices](https://github.com/ostwilkens/swedish-grocery-prices).
