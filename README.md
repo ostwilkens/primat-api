@@ -36,12 +36,12 @@ Varje vara i en butik bär prisfakta under `prices`:
 
 | Fält | Betydelse |
 | --- | --- |
-| `regular` | Ordinarie pris, det alla betalar (publika kampanjer inräknade). |
+| `regular` | Vad en kostar i dag utan medlemskort. Under en kampanj kan det vara kampanjens pris: det ordinarie står då i `offer.normal_price`. |
 | `member` | Medlemspris, satt bara medan ett medlemspris gäller. |
 | `multiprice`, `member_multiprice` | Styckpris vid köp av `quantity` stycken: `price` 7 med `quantity` 5 betyder "5 för 35 kr". |
 | `comparison` | Jämförpris per kg, l, st eller m, räknat på ordinarie pris. |
-| `offer` | Kampanjen bakom prissättningen just nu (pris, etikett, giltighetstid, medlemskrav), null när ingen gäller. `offer.member_only` är true när kedjan säger att kampanjen kräver dess medlemskort (till exempel ICA Stammis, Coop MedMera, Lidl Plus), false när kedjan inte säger det och null när vi inte vet. Utan kort är priset `regular`, eller `offer.normal_price` när `regular` är null. Är båda null har vi inget pris för den kunden. |
-| `effective` | Det lägsta pris en kund med medlemskort betalar just nu. En sammanställning för enkelhetens skull: kombinera fälten själv när det ska vara exakt. |
+| `offer` | Kampanjen bakom prissättningen just nu (pris, ordinarie pris, etikett, giltighetstid, medlemskrav), null när ingen gäller. `offer.member_only` är true när kedjan säger att kampanjen kräver dess medlemskort (till exempel ICA Stammis, Coop MedMera, Lidl Plus), false när kedjan inte säger det och null när vi inte vet. Utan kort är priset `regular`, eller `offer.normal_price` när `regular` är null. Är båda null har vi inget pris för den kunden. |
+| `effective` | Det lägsta man kan betala för var och en just nu, med medlemskort och flerköp inräknade. Visa det tillsammans med vad det kräver, eller kombinera fälten själv när det ska vara exakt. |
 | `previous` | Tidigare pris, i svaren från `/api/v3/deals`. |
 
 Tidsstämplarna följer en ändringslogg: `changed_at` är den läsning som senast
@@ -50,10 +50,15 @@ ett uppehåll, och `confirmed_at` är när butiken senast kontrollerades. Ingen
 ändring sedan `changed_at` betyder bekräftat oförändrat, inte omätt. En
 kampanj som börjar eller slutar flyttar inte alltid `changed_at`: `offer` har
 den som gäller nu. I historiken
-står de dagar priset ändrades: ett datum som saknas betyder oförändrat,
-`price` och `member_price` null betyder att varan inte längre finns i butiken,
-och ett `member_price` utan `price` betyder att kedjan bara publicerar
-medlemspriset.
+står de dagar priset ändrades, och ett datum som saknas betyder oförändrat. Ett
+`member_price` utan `price` betyder att kedjan bara publicerar medlemspriset,
+och ett `effective` utan de andra två att bara kampanjens pris är känt, som för
+många varor i butiker utan e-handel. Är alla tre null finns inget känt pris från
+den dagen: varan har lämnat butiken, eller så är kampanjen slut.
+
+Längre tillbaka än 95 dagar saknar historiken kampanjer hos Coop och ICA: alla i
+butiker utan e-handel, och många i de övriga. Serien visar då varans pris utan
+kampanjen, eller null där bara kampanjen var känd.
 
 ## Nyckel
 
@@ -262,23 +267,27 @@ Frågor: [kontakt@primat.nu](mailto:kontakt@primat.nu).
 The Primat API serves daily per-store Swedish grocery prices from ICA, Coop,
 Willys, Hemköp, Lidl and City Gross: regular, member, multibuy and campaign
 prices, GTIN/EAN-keyed. The API also has price history since December 2025,
-on the Byrå plan. This is Primat's own repository for the API: the OpenAPI
-spec, a small dependency-free Python client and two examples.
+on the Byrå plan. Further back than 95 days the history lacks campaigns at Coop
+and ICA: all of them at stores without e-commerce, many at the others. This is
+Primat's own repository for the API: the OpenAPI spec, a small dependency-free
+Python client and two examples.
 
 - [primat.nu/press](https://primat.nu/press) lists 2 758 stores with current
   prices (23 December 2026). Each store has a coverage tier: `full` (complete
   assortment with prices) or `offers_only` (campaign prices, no assortment;
   for Lidl, its national online selection of a few hundred products, mostly
   campaigns).
-- Price facts under `prices`: `regular` (what everyone pays, public campaigns
-  included), `member`, `multiprice` and `member_multiprice` (per-unit price
-  when buying `quantity`), `comparison` (unit price on the regular price),
-  `offer` (the active campaign; its `member_only` is true when the chain says
-  that it needs its loyalty card, false when it does not say so, null when we
-  do not know), `effective` (the least price a card-carrying shopper pays right
-  now) and `previous` (on `/api/v3/deals`). Without the card the price is
-  `regular`, or `offer.normal_price` when `regular` is null; when both are null
-  we do not have that customer's price.
+- Price facts under `prices`: `regular` (what one costs today without a card;
+  during a campaign it can be the campaign's price, and `offer.normal_price`
+  then has the ordinary one), `member`, `multiprice` and `member_multiprice`
+  (per-unit price when buying `quantity`), `comparison` (unit price on the
+  regular price), `offer` (the active campaign; its `member_only` is true when
+  the chain says that it needs its loyalty card, false when it does not say so,
+  null when we do not know), `effective` (the least one can pay for each right
+  now, with the chain's card and in multibuy: show it with what it takes) and
+  `previous` (on `/api/v3/deals`). Without the card the price is `regular`, or
+  `offer.normal_price` when `regular` is null; when both are null we do not
+  have that customer's price.
 - `changed_at` is the last reading that changed the product's price or pack
   size in the store, or found it back after an absence; `confirmed_at` is when
   the store was last checked. No change since `changed_at` means confirmed

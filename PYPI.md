@@ -75,9 +75,10 @@ One such row, from a Willys store in Uppsala on 23 December 2026, shortened:
             "offer": {"label": "59,90/st, Spara 22,00 kr/st, Max 2 köp"}}}
 ```
 
-`regular` is what everyone pays, `member` what the chain's members pay, and
-`effective` the least a customer with a member card pays today, multibuy
-included.
+`regular` is what one costs today without a card. During a campaign it can be
+the campaign's price: `offer["normal_price"]` then has the ordinary one.
+`member` is what the chain's members pay. `effective` is the least one can pay
+for each today, with the card and in multibuy: show it with what it takes.
 
 Every current campaign in one store:
 
