@@ -124,7 +124,7 @@
       },
       "Prices": {
         "type": "object",
-        "description": "Price FACTS. regular: what one costs today without a card. During a campaign it can be the campaign's price: the ordinary price is offer.normal_price while there is an offer, and regular when there is none. member: only set while a member price runs. multiprice/member_multiprice: PER-UNIT price when buying `quantity` (7 with quantity 5 = '5 for 35 kr'). comparison: unit price per kg/l/st computed on the REGULAR price. offer: the active campaign behind the current pricing, null when none. effective: least price a card-carrying shopper pays right now (a convenience fold; combine the facts yourself for anything serious). previous: on /deals results.",
+        "description": "Price FACTS. regular: what one costs today without a card. During a campaign it can be the campaign's price: the ordinary price is offer.normal_price while there is an offer, and regular when there is none. member: only set while a member price runs. multiprice/member_multiprice: PER-UNIT price when buying `quantity` (7 with quantity 5 = '5 for 35 kr'). comparison: unit price per kg/l/st computed on the REGULAR price. offer: the active campaign behind the current pricing, null when none. effective: least price a card-carrying shopper pays right now (a convenience fold; combine the facts yourself for anything serious). previous: on /deals results. offer.member_only: true when the campaign needs the chain's loyalty card. Somebody without it pays regular, or offer.normal_price when regular is null; when both are null we do not have their price.",
         "required": [
           "regular",
           "member",
@@ -207,7 +207,8 @@
               "normal_price",
               "label",
               "valid_from",
-              "valid_until"
+              "valid_until",
+              "member_only"
             ],
             "properties": {
               "price": {
@@ -232,6 +233,11 @@
                 "type": "string",
                 "format": "date-time",
                 "nullable": true
+              },
+              "member_only": {
+                "type": "boolean",
+                "nullable": true,
+                "description": "true when the chain says that the campaign's price needs its loyalty card, false when it does not say so (the price can still take several pieces, see label), null when we do not know."
               }
             }
           },
@@ -394,7 +400,8 @@
           "offer_price",
           "offer_normal_price",
           "offer_label",
-          "offer_valid_until"
+          "offer_valid_until",
+          "offer_member_only"
         ],
         "properties": {
           "chain": {
@@ -483,7 +490,7 @@
           "offer_price": {
             "type": "number",
             "nullable": true,
-            "description": "The current campaign price, member campaigns included; null when no campaign is live at this store. offers=1 returns exactly the rows where it is set."
+            "description": "The current campaign price, member campaigns included; null when no campaign is live at this store. offers=1 returns exactly the rows where it is set. offer_member_only says which need the chain's loyalty card."
           },
           "offer_normal_price": {
             "type": "number",
@@ -505,6 +512,11 @@
             "type": "string",
             "nullable": true,
             "description": "The chain's original product-image URL (Basic tier and up; key absent on free-class and publishable keys). Same semantics as Product urls.image: a best-effort pointer to the chain's own image server, no image rights conveyed."
+          },
+          "offer_member_only": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "true when the chain says that offer_price needs its loyalty card, false when it does not say so (it can still take several pieces, see offer_label), null when no campaign is live, and when we do not know. Somebody without the card pays price, or offer_normal_price when price is null; when both are null we do not have their price."
           }
         }
       },
