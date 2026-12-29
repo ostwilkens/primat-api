@@ -3,7 +3,7 @@
   "info": {
     "title": "Primat API",
     "version": "3.0",
-    "description": "Daily per-store Swedish grocery prices: ICA, Coop, Willys, Hemköp, Lidl, City Gross. The assortment prices are each store's prices in its e-commerce (its online shop), and the offers apply in the store, except those whose offer label says they apply online only (\"Gäller endast online\": offer_label on /prices rows, prices.offer.label elsewhere); for stores without e-commerce (tier offers_only), part of the assortment, mostly offers. v3 is the agent-first surface: v2's price-fact semantics (regular, member, per-unit multibuy, campaign; changed_at/confirmed_at change-log semantics; gtin) plus a place->store resolver, keyset cursor pages over full store catalogs, bounded batch lookup, generation-pinned deep price history, an instant no-email signup and publishable keys for client-side apps.\n\nChange-log semantics: changed_at is the last reading that CHANGED the product's price or pack size in the store, or found it back after an absence; confirmed_at is when the store was last checked. No change since changed_at means CONFIRMED UNCHANGED, not unmeasured. A campaign that starts or ends does not always move changed_at: prices.offer has the one that runs now.\n\nSignup ladder: POST /api/v3/signup (instant provisional secret key, 7-day TTL, tight shared quota) -> POST /api/v3/confirm/request + the owner presses Bekräfta on the page the mailed link opens -> free tier (Gratis: 2,000 rows/day) -> Basic (100,000 rows/day; starts with a 30-day free trial, card required, then 249 SEK/month ex VAT, cancel anytime) -> Plus (300,000 rows/day, 799 SEK/month ex VAT) and larger plans at https://primat.nu/data. A row is one product at one store in an answer (a search without stores= has one row per product and chain); a row without a price (effective_price null: the store has none for the product now) does not count, store lookups cost none, and limit= sets how many rows an answer has at most. A plan covers the keys its owner has confirmed or created logged in: a provisional key on an account with a plan becomes one of them when the owner presses Aktivera on it at https://primat.nu/konto.\n\nAttribution (gratisnivån): visa ”Prisdata från primat.nu” med länk till https://primat.nu där datat visas. Every data response carries the credit in its `attribution` field. Redistribution of the data as a dataset (mirrors, dumps, price-data APIs) is not permitted on any plan — build products, don't resell the data. A synced database is for your own use, and yours to keep if you cancel. Full villkor: https://primat.nu/villkor.\n\nPrimat är under utveckling. Strukturen, datat och prismodellen kan komma att ändras. Om ändringar sker så ser vi till att meddela användare via epost.",
+    "description": "Daily per-store Swedish grocery prices: ICA, Coop, Willys, Hemköp, Lidl, City Gross. The assortment prices are each store's prices in its e-commerce (its online shop), and the offers apply in the store, except those whose offer label says they apply online only (\"Gäller endast online\": offer_label on /prices rows, prices.offer.label elsewhere); for stores without e-commerce (tier offers_only), part of the assortment, mostly offers. v3 is the agent-first surface: v2's price-fact semantics (regular, member, per-unit multibuy, campaign; changed_at/confirmed_at change-log semantics; gtin) plus a place->store resolver, keyset cursor pages over full store catalogs, bounded batch lookup, generation-pinned deep price history, an instant no-email signup and publishable keys for client-side apps.\n\nChange-log semantics: changed_at is the last reading that CHANGED the product's price or pack size in the store, or found it back after an absence; confirmed_at is when the store's list was last read. No change since changed_at means CONFIRMED UNCHANGED, not unmeasured. A campaign that starts or ends does not always move changed_at: prices.offer has the one that runs now.\n\nSignup ladder: POST /api/v3/signup (instant provisional secret key, 7-day TTL, tight shared quota) -> POST /api/v3/confirm/request + the owner presses Bekräfta on the page the mailed link opens -> free tier (Gratis: 2,000 rows/day) -> Basic (100,000 rows/day; starts with a 30-day free trial, card required, then 249 SEK/month ex VAT, cancel anytime) -> Plus (300,000 rows/day, 799 SEK/month ex VAT) and larger plans at https://primat.nu/data. A row is one product at one store in an answer (a search without stores= has one row per product and chain); a row without a price (effective_price null: the store has none for the product now) does not count, store lookups cost none, and limit= sets how many rows an answer has at most. A plan covers the keys its owner has confirmed or created logged in: a provisional key on an account with a plan becomes one of them when the owner presses Aktivera on it at https://primat.nu/konto.\n\nAttribution (gratisnivån): visa ”Prisdata från primat.nu” med länk till https://primat.nu där datat visas. Every data response carries the credit in its `attribution` field. Redistribution of the data as a dataset (mirrors, dumps, price-data APIs) is not permitted on any plan — build products, don't resell the data. A synced database is for your own use, and yours to keep if you cancel. Full villkor: https://primat.nu/villkor.\n\nPrimat är under utveckling. Strukturen, datat och prismodellen kan komma att ändras. Om ändringar sker så ser vi till att meddela användare via epost.",
     "contact": {
       "email": "kontakt@primat.nu"
     }
@@ -44,7 +44,7 @@
       "stores": {
         "name": "stores",
         "in": "query",
-        "description": "Store scope: comma-separated chain:store_id pairs, e.g. stores=willys:2103,citygross:3204 (max 15). stores sent once for each store, or as stores[], is read as the same list. store=, store_id= or store_ids= without it is refused with 400. Find ids via /api/v3/stores/resolve. A store's second_number (/api/v3/stores) answers too: the rows carry the store's store_id, and the answer says which number was read as which in second_numbers, e.g. {\"coop:133100\": \"coop:133111\"}.",
+        "description": "Store scope: comma-separated chain:store_id pairs, e.g. stores=willys:2103,citygross:3204 (max 15). The number alone, stores=2103,3204, is read as the store that has it. stores sent once for each store, or as stores[], is read as the same list. store=, store_id= or store_ids= without it is refused with 400. Find ids via /api/v3/stores/resolve. A store's second_number (/api/v3/stores) answers too: the rows carry the store's store_id, and the answer says which number was read as which in second_numbers, e.g. {\"coop:133100\": \"coop:133111\"}.",
         "schema": {
           "type": "string"
         }
@@ -124,7 +124,7 @@
       },
       "Prices": {
         "type": "object",
-        "description": "Price FACTS. regular: what one costs today without a card. During a campaign it can be the campaign's price: the ordinary price is offer.normal_price while there is an offer, and regular when there is none. member: only set while a member price runs. multiprice/member_multiprice: PER-UNIT price when buying `quantity` (7 with quantity 5 = '5 for 35 kr'). comparison: unit price per kg/l/st computed on the REGULAR price. offer: the active campaign behind the current pricing, null when none. effective: least price a card-carrying shopper pays right now (a convenience fold; combine the facts yourself for anything serious). previous: on /deals results. offer.member_only: true when the campaign needs the chain's loyalty card. Somebody without it pays regular, or offer.normal_price when regular is null; when both are null we do not have their price.",
+        "description": "Price FACTS. regular: what one costs today without a card. During a campaign it can be the campaign's price: the ordinary price is offer.normal_price while there is an offer, and regular when there is none. An offer can also stand in offer alone, with member and multiprice.quantity null, and its label then says what it takes: '89,90 kr/kg', '20% rabatt' and '49 kr/st' are what one costs, '2 för 33kr' takes two. member: only set while a member price runs. multiprice/member_multiprice: PER-UNIT price when buying `quantity` (7 with quantity 5 = '5 for 35 kr'). comparison: unit price per kg/l/st computed on the REGULAR price. offer: the active campaign behind the current pricing, null when none. effective: least price a card-carrying shopper pays right now (a convenience fold; combine the facts yourself for anything serious). previous: on /deals results. offer.member_only: true when the campaign needs the chain's loyalty card. Somebody without it pays regular, or offer.normal_price when regular is null; when both are null we do not have their price.",
         "required": [
           "regular",
           "member",
@@ -232,7 +232,8 @@
               "valid_until": {
                 "type": "string",
                 "format": "date-time",
-                "nullable": true
+                "nullable": true,
+                "description": "When the offer ends, where the chain says so. An offer at Coop where it is null is a campaign of its online shop."
               },
               "member_only": {
                 "type": "boolean",
@@ -340,7 +341,8 @@
           "confirmed_at": {
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "nullable": true,
+            "description": "When the store's list was last read (UTC), whether this price had changed or not. A product that is only in the offers has the time its price last changed, if that is later. A campaign on a product in the list does not move it, even a new one: see prices.offer."
           },
           "urls": {
             "type": "object",
@@ -455,7 +457,7 @@
           "price": {
             "type": "number",
             "nullable": true,
-            "description": "What one costs, for everybody. It can be a campaign's price: offer_normal_price then has the ordinary one."
+            "description": "What one costs, for everybody. It can be a campaign's price: offer_normal_price then has the ordinary one. An offer can also stand in offer_price alone, with member_price and multi_count null: offer_label then says what it takes, and '20% rabatt' is what one costs."
           },
           "member_price": {
             "type": "number",
@@ -506,7 +508,7 @@
             "type": "string",
             "format": "date-time",
             "nullable": true,
-            "description": "When the campaign ends, where known."
+            "description": "When the campaign ends, where known. An offer at Coop where it is null is a campaign of its online shop."
           },
           "image_url": {
             "type": "string",
@@ -517,6 +519,45 @@
             "type": "boolean",
             "nullable": true,
             "description": "true when the chain says that offer_price needs its loyalty card, false when it does not say so (it can still take several pieces, see offer_label), null when no campaign is live, and when we do not know. Somebody without the card pays price, or offer_normal_price when price is null; when both are null we do not have their price."
+          },
+          "upcoming_offer": {
+            "type": "object",
+            "description": "Only in rows of offers=upcoming: an offer that has not begun. Show it with its first day.",
+            "properties": {
+              "starts_on": {
+                "type": "string",
+                "format": "date",
+                "description": "The first day of the offer, in Sweden."
+              },
+              "ends_on": {
+                "type": "string",
+                "format": "date",
+                "nullable": true,
+                "description": "Its last day, where known."
+              },
+              "price": {
+                "type": "number",
+                "description": "What one costs, for whoever buys quantity of them. For an item sold by weight: what amount/unit costs."
+              },
+              "normal_price": {
+                "type": "number",
+                "nullable": true,
+                "description": "The chain's own price to compare with."
+              },
+              "quantity": {
+                "type": "integer",
+                "description": "How many to buy for that price: 2 for \"2 för 42 kr\", otherwise 1."
+              },
+              "member_only": {
+                "type": "boolean",
+                "description": "True when the price takes the chain's loyalty card, at Lidl the Lidl Plus app."
+              },
+              "label": {
+                "type": "string",
+                "nullable": true,
+                "description": "The chain's own words."
+              }
+            }
           }
         }
       },
@@ -596,7 +637,8 @@
           "confirmed_at": {
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "nullable": true,
+            "description": "When the store's list was last read (UTC), whether anything in it had changed or not: its price list, or its offers where it has no price list (tier offers_only). A store that says an earlier day has not been read since."
           }
         }
       },
@@ -2051,6 +2093,10 @@
                     "count": {
                       "type": "integer"
                     },
+                    "note": {
+                      "type": "string",
+                      "description": "Only when the call has a parameter that does not exist here, such as sort: what to do instead."
+                    },
                     "has_more": {
                       "type": "boolean",
                       "description": "More products match than the answer holds. Stays true at any limit when 400 or more match."
@@ -2231,14 +2277,15 @@
             "name": "offers",
             "in": "query",
             "schema": {
-              "type": "integer",
+              "type": "string",
               "enum": [
-                0,
-                1
+                "0",
+                "1",
+                "upcoming"
               ],
-              "default": 0
+              "default": "0"
             },
-            "description": "1 = only the rows whose offer_price is set: the stores' current campaigns, member campaigns included. Same row shape, order and cursor as without it; only the rows returned count against rows/day."
+            "description": "1 = only the rows whose offer_price is set: the stores' current campaigns, member campaigns included. Same row shape, order and cursor as without it; only the rows returned count against rows/day. upcoming = the products with an offer that a chain has already published and that has not begun yet, Lidl only so far. The offer is in upcoming_offer, with its first day; every other field is today's, and price is null when the store does not sell the product today. Every row counts towards the day's rows. The chain adds offers through the week: ask again each day."
           }
         ],
         "responses": {
@@ -2275,7 +2322,7 @@
                     },
                     "rows_in_all": {
                       "type": "integer",
-                      "description": "On the first page (without cursor=): how many rows the walk over these stores counts in all. Rows without a price come too and are not among them. Not with offers=1."
+                      "description": "On the first page (without cursor=): how many rows the walk over these stores counts in all. Rows without a price come too and are not among them. Not with offers=1 or offers=upcoming."
                     },
                     "rows_left_today": {
                       "type": "integer",
@@ -2329,7 +2376,7 @@
         "tags": [
           "products"
         ],
-        "summary": "Current price drops with prices.previous and discount_ratio.",
+        "summary": "Lowered ordinary prices, with prices.previous and discount_ratio. Not the campaigns.",
         "description": "Drops of the ordinary price on products without a current campaign; a drop that comes with a campaign belongs to that campaign. For a store's campaigns use /api/v3/prices?stores=…&offers=1.",
         "parameters": [
           {
@@ -2378,6 +2425,10 @@
                     "attribution": {
                       "$ref": "#/components/schemas/Attribution"
                     },
+                    "note": {
+                      "type": "string",
+                      "description": "Only when the stores of the call have campaign prices, which are not in this answer: how many now, and the address that gives them."
+                    },
                     "second_numbers": {
                       "$ref": "#/components/schemas/SecondNumbers"
                     },
@@ -2408,6 +2459,7 @@
           "products"
         ],
         "summary": "Cheapest products by comparison (unit) price.",
+        "description": "In three parts, the cheapest first in each: food sold by weight or volume; then other goods sold so, and what is mixed with water before use (stock cubes, squash), whose unit price is per litre once mixed; last what is sold by the piece or the metre. The order goes by prices.effective, what you pay now with offers. prices.comparison is the ordinary price per kilo, litre, piece or metre, so it can differ from the order, and it is null where prices.regular is null.",
         "parameters": [
           {
             "$ref": "#/components/parameters/stores"
@@ -2514,7 +2566,7 @@
                     }
                   },
                   "stores": {
-                    "description": "chain:store_id keys (max 15), as a list or one comma-separated string.",
+                    "description": "chain:store_id keys (max 15), as a list or one comma-separated string. A store's number alone is read as the store that has it.",
                     "oneOf": [
                       {
                         "type": "array",
