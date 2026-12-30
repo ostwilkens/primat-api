@@ -2045,9 +2045,10 @@
             "in": "query",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 200
             },
-            "description": "Goods, brand, or both, as in the shop; or a barcode (GTIN)."
+            "description": "Goods, brand, or both, as in the shop; or a barcode (GTIN). At most 200 characters."
           },
           {
             "$ref": "#/components/parameters/stores"
