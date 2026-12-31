@@ -373,7 +373,13 @@
           },
           "discount_ratio": {
             "type": "number",
-            "description": "On /deals results: (previous - current) / previous."
+            "description": "On /deals results: the cut, 0.4 for 40 %. (previous - current) / previous, and with offers=1 (normal_price - price) / normal_price of prices.offer, left out when the chain states no ordinary price."
+          },
+          "store_name": {
+            "type": "string",
+            "nullable": true,
+            "example": "Maxi ICA Hudiksvall",
+            "description": "On /deals?offers=1: where the campaign is. The store's name with its chain's, or without stores= the stores that all have it, as the chain calls them: \"Lidl\", \"Maxi ICA, ICA Kvantum\". chain and store_id are then one of those stores."
           }
         }
       },
@@ -2377,11 +2383,24 @@
         "tags": [
           "products"
         ],
-        "summary": "Lowered ordinary prices, with prices.previous and discount_ratio. Not the campaigns.",
-        "description": "Drops of the ordinary price on products without a current campaign; a drop that comes with a campaign belongs to that campaign. For a store's campaigns use /api/v3/prices?stores=…&offers=1.",
+        "summary": "Lowered ordinary prices, or with offers=1 the campaigns, the biggest cuts on food first.",
+        "description": "Without offers=1: drops of the ordinary price on products without a current campaign; a drop that comes with a campaign belongs to that campaign. With offers=1: the campaigns of the stores in stores=, one row for each. Without stores= the campaigns that all of a chain's stores have. In this order: cuts of 15 % or more on food, the biggest first; food whose chain states no ordinary price; smaller cuts, and what is not food; and last the cuts of more than 80 %, which are more often a slip in the store's list than an offer. For every row of every campaign use /api/v3/prices?stores=…&offers=1.",
         "parameters": [
           {
             "$ref": "#/components/parameters/stores"
+          },
+          {
+            "name": "offers",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ],
+              "default": 0
+            },
+            "description": "1 = the campaigns, the biggest cuts on food first. A store's campaign on several products (\"3 för 39\") is one row, the product with the biggest cut. A product that several of a chain's stores have on offer is one row too, from the store where it costs least, and of equal ones from the one named first in stores=; a store that states no ordinary price comes after those that do. Left out are tobacco, infant formula, and at the small Coop stores that have their online shop at another Coop the campaigns of that shop. Ask for as many as you show: only the rows returned count against rows/day."
           },
           {
             "name": "limit",
@@ -2390,7 +2409,8 @@
               "type": "integer",
               "default": 50,
               "maximum": 500
-            }
+            },
+            "description": "Your plan's ceiling per call goes before it (200 on Gratis)."
           },
           {
             "name": "lookback_days",
@@ -2398,7 +2418,8 @@
             "schema": {
               "type": "integer",
               "default": 14
-            }
+            },
+            "description": "How many days back a price may have been lowered. Not used with offers=1."
           }
         ],
         "responses": {

@@ -129,9 +129,17 @@ kedjans egna namn och huvudkategorin först, till exempel
 `/api/v3/products`. Varje kedja har sitt eget träd, och `category` är null
 när kedjan inte anger någon kategori.
 
-`/api/v3/deals` ger sänkta ordinarie priser med tidigare pris, på varor utan
-kampanj, och `/api/v3/cheap` varorna med lägst jämförpris. Alla anrop:
-[primat.nu/api](https://primat.nu/api).
+```sh
+# De tio bästa erbjudandena i två butiker:
+curl -H "Authorization: Bearer $PRIMAT_API_KEY" \
+  'https://primat.nu/api/v3/deals?stores=willys:2193,hemkop:4256&offers=1&limit=10'
+```
+
+`/api/v3/deals` med `offers=1` ger butikernas kampanjer med störst sänkning på
+mat först, en rad per kampanj. Utan `stores=` får du kampanjerna som en hel
+kedja har. Utan `offers=1` ger det sänkta ordinarie priser med tidigare pris,
+på varor utan kampanj. `/api/v3/cheap` ger varorna med lägst jämförpris. Alla
+anrop: [primat.nu/api](https://primat.nu/api).
 
 Ett svar som inte är 2xx har formen `{"error": {"code", "message"}}`, med
 `Retry-After` eller `WWW-Authenticate` när det är relevant. Felkoderna står i
@@ -339,8 +347,13 @@ catalog
 (`/api/v3/prices?stores=willys:2193&offers=1`). Every row carries the product's
 `category`: the chain's own category path in the chain's own names, top level
 first (`Kött, chark & fågel > Kött > Fläsk`), the same value as on the product
-rows, and null when the chain states none. `/api/v3/deals` gives drops of
-the ordinary price on products without a campaign.
+rows, and null when the chain states none.
+
+`/api/v3/deals` with `offers=1` gives the stores' campaigns with the biggest
+cuts on food first, one row for each
+(`/api/v3/deals?stores=willys:2193,hemkop:4256&offers=1&limit=10`). Without
+`stores=` it gives the campaigns that a whole chain has. Without `offers=1` it
+gives drops of the ordinary price on products without a campaign.
 
 **Python.** `pip install primat-api`, or
 copy `primat_api.py`: one file, standard library only, Python 3.10+. See the
